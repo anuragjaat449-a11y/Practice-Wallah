@@ -1,0 +1,6 @@
+{
+  "name": "Practice Wallah",
+  "description": "A highly-polished study command center with custom timetables, chapter trackers, interactive mock tests, focus timers, flashcards, error logging, a formula vault, and an advanced Gemini-powered AI Tutor supporting thinking and low-latency modes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

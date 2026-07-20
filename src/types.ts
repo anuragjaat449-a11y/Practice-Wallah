@@ -1,0 +1,122 @@
+export interface StudentProfile {
+  name: string;
+  classLevel: string;
+  board: string;
+  stream: string;
+  soundEnabled?: boolean;
+}
+
+export interface Subject {
+  id: string;
+  name: string;
+  code: string;
+  totalChapters: number;
+}
+
+export interface SubjectProgress {
+  chaptersDone: number;
+  totalChapters: number;
+  score: number;
+}
+
+export interface StudyTask {
+  subject: string;
+  title: string;
+  time: string;
+  status: "Pending" | "Done" | "Partial" | "Missed";
+}
+
+export interface TestRecord {
+  id: string;
+  date: string;
+  score: number;
+  subject: string;
+  chapter?: string;
+  questionText?: string;
+}
+
+export interface Flashcard {
+  id: string;
+  subject: string;
+  front: string;
+  back: string;
+  known: number; // 0 or 1 for filtering
+}
+
+export interface ErrorLogItem {
+  id: string;
+  subject: string;
+  chapter: string;
+  mistake: string;
+  fix: string;
+  status: "Open" | "Fixed";
+  aiAnalysis?: {
+    explanation: string;
+    memoryHack: string;
+    suggestedVaultFormula: string;
+    suggestedFlashcard: {
+      front: string;
+      back: string;
+    };
+  };
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "bot";
+  text: string;
+  timestamp: string;
+}
+
+export interface FocusState {
+  total: number;
+  left: number;
+  sessions: number;
+  mode: "Focus" | "Break";
+}
+
+export interface ChapterNote {
+  subjectId: string;
+  chapterName: string;
+  noteContent: string;
+  sharedNotesLink?: string;
+  lastSyncedAt?: string;
+  cheatSheet?: string;
+  formulaVault?: string[];
+  flashcards?: { id: string; front: string; back: string; known: boolean }[];
+  customQuizQuestions?: AIQuestion[];
+}
+
+export interface AIPlanData {
+  title: string;
+  summary: string;
+  subjectPriorities: string[];
+  weeklyRhythm: {
+    day: string;
+    focus: string;
+    tasks: string[];
+  }[];
+  habits: string[];
+}
+
+export interface AIQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  subject: string;
+  chapter: string;
+  answeredIndex?: number;
+}
+
+export interface CustomMockMistake {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  userAnswerIndex: number;
+  explanation: string;
+  timestamp: string;
+  subjectId: string;
+  chapterName: string;
+}

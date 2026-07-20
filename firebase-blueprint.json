@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile and Study State",
+      "description": "Represents the user's study profile, syllabus progress, logged tests, study tasks, and custom mock test states.",
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "object",
+          "description": "Demographic and setup preferences of the student."
+        },
+        "progress": {
+          "type": "object",
+          "description": "Subject progress completion mapping."
+        },
+        "chaptersState": {
+          "type": "object",
+          "description": "Map of chapters marked completed."
+        },
+        "tasks": {
+          "type": "array",
+          "description": "List of active daily study tasks."
+        },
+        "testHistory": {
+          "type": "array",
+          "description": "Historically completed MCQ tests, both AI generated and parsed custom papers."
+        },
+        "errors": {
+          "type": "array",
+          "description": "Saved errors and detailed mnemonic analyses from mistakes."
+        },
+        "formulas": {
+          "type": "object",
+          "description": "Stored formula lists grouped by subject ID."
+        },
+        "chats": {
+          "type": "array",
+          "description": "Stored PW AI Tutor message histories."
+        },
+        "streak": {
+          "type": "integer",
+          "description": "Consecutive days study streak."
+        },
+        "focus": {
+          "type": "object",
+          "description": "Active pomodoro focus state variables."
+        },
+        "chapterNotes": {
+          "type": "object",
+          "description": "Textbook notes and shared links."
+        },
+        "customMockMistakes": {
+          "type": "array",
+          "description": "Past incorrectly answered mock test questions that carry over and display automatically at the end of subsequent tests."
+        }
+      },
+      "required": ["profile"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "The primary secure document for storing each student's personal exam preparation vault and progress."
+    }
+  }
+}
