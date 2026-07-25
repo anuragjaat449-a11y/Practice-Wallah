@@ -735,30 +735,35 @@ export default function App() {
     <div className="min-h-screen">
       
       {/* Mobile Top Header */}
-      <header className="lg:hidden h-16 border-b border-white/10/20 bg-slate-900/90 backdrop-blur-md px-4 flex items-center justify-between sticky top-0 z-40">
+      <header className="lg:hidden h-16 border-b border-white/5 bg-[#0f172a]/90 backdrop-blur-md px-4 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-2">
-          <div className="h-9 w-9 rounded-xl bg-blue-500 text-emerald-950 font-black font-display text-sm flex items-center justify-center">
+          <div className="h-8 w-8 rounded-lg bg-blue-500 text-white font-black font-display text-xs flex items-center justify-center">
             PW
           </div>
-          <span className="font-extrabold font-display text-white tracking-tight">PRACTICE WALLAH</span>
+          <span className="font-black font-display text-white text-sm tracking-tight">PRACTICE WALLAH</span>
         </div>
-
         <button
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="p-2 rounded-xl border border-white/10/20 bg-white/5 text-white"
+          className="p-2 rounded-xl border border-white/5 bg-white/5 text-white active:scale-95 transition-transform"
         >
           {isSidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </header>
 
-      <div className="max-w-[1600px] mx-auto p-4 flex gap-6 min-h-[calc(100vh-24px)] relative">
+      {isSidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+      <div className="max-w-[1600px] mx-auto p-2 sm:p-4 flex gap-4 lg:gap-6 min-h-[calc(100vh-64px)] lg:min-h-screen relative">
         
         {/* Navigation Sidebar (Desktop & Mobile drawer) */}
         <aside
-          className={`lg:block w-72 shrink-0 border border-white/5 bg-[#0f172a]/80 rounded-[30px] p-5 shadow-float backdrop-blur-xl flex flex-col justify-between overflow-auto sticky top-4 h-[calc(100vh-32px)] z-50 transition-all duration-300 ${
+          className={`fixed lg:sticky top-0 lg:top-4 inset-y-0 left-0 z-50 w-[280px] lg:w-72 shrink-0 border-r lg:border border-white/5 bg-[#0f172a]/95 lg:bg-[#0f172a]/80 lg:rounded-[30px] p-5 shadow-float lg:backdrop-blur-xl flex flex-col justify-between overflow-y-auto overflow-x-hidden h-screen lg:h-[calc(100vh-32px)] transition-transform duration-300 ${
             isSidebarOpen
-              ? "fixed inset-y-4 left-4 z-50 block w-[calc(100%-32px)]"
-              : "hidden lg:flex"
+              ? "translate-x-0"
+              : "-translate-x-full lg:translate-x-0"
           }`}
         >
           <div className="space-y-6">
@@ -782,9 +787,7 @@ export default function App() {
       </span>
     </div>
   </div>
-              <button className="lg:hidden text-white active:scale-95 transition-transform" onClick={() => setIsSidebarOpen(false)}>
-                <X className="h-5 w-5" />
-              </button>
+              
             </div>
 
             <div className="rounded-2xl border border-white/5 bg-black/40 p-3.5 space-y-1">
@@ -833,7 +836,7 @@ export default function App() {
         </aside>
 
         {/* Primary Workspace Viewport */}
-        <main className="flex-1 min-w-0 flex flex-col gap-6">
+        <main className="flex-1 min-w-0 flex flex-col gap-4 lg:gap-6">
           
           {/* Top header stats summaries */}
           <header className="hidden lg:flex items-center justify-between border border-white/5 bg-[#0f172a]/80 px-6 py-4 rounded-[30px] shadow-float backdrop-blur-xl relative overflow-hidden">
