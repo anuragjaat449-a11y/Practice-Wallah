@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Subject, ChatMessage } from "../types";
-import { MessageSquare, Sparkles, Send, Mic, AlertCircle, Bot, BookOpen, Save } from "lucide-react";
+import { MessageSquare, Sparkles, Send, Mic, AlertCircle, Bot } from "lucide-react";
 
 interface TutorViewProps {
   profile: { name: string; classLevel: string; board: string; stream: string };
@@ -22,14 +22,9 @@ export const TutorView: React.FC<TutorViewProps> = ({
   isLoading,
 }) => {
   const [inputText, setInputText] = useState("");
-  // Supported modes: low-latency (Fast), standard (Smart), deep-cheat (Reasoning)
+  // Supported models: gemini-3.1-flash-lite (fast), gemini-3.5-flash (smart), gemini-3.1-pro-preview (reasoning)
   const [modelMode, setModelMode] = useState("gemini-3.5-flash");
   const chatEndRef = useRef<HTMLDivElement>(null);
-
-  // Manual doubt builder states
-  const [showDoubtForm, setShowDoubtForm] = useState(false);
-  const [manualQuestion, setManualQuestion] = useState("");
-  const [manualSolution, setManualSolution] = useState("");
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -43,30 +38,20 @@ export const TutorView: React.FC<TutorViewProps> = ({
     const textToSend = inputText.trim();
     setInputText("");
 
+    // If using the Pro model, prompt paid model flow UI step
+    if (modelMode === "gemini-3.1-pro-preview") {
+      onTriggerPaidModelFlow();
+    }
+
     await onSendMessage(textToSend, modelMode);
   };
 
   const handlePromptClick = async (promptText: string) => {
     if (isLoading) return;
-    await onSendMessage(promptText, modelMode);
-  };
-
-  const handleSaveManualDoubt = async () => {
-    if (!manualQuestion.trim() || !manualSolution.trim()) {
-      alert("Please enter both the question and the textbook solution!");
-      return;
+    if (modelMode === "gemini-3.1-pro-preview") {
+      onTriggerPaidModelFlow();
     }
-
-    // Direct manual insertion: send the question, then send the textbook answer
-    await onSendMessage(`[Doubt Logging] ${manualQuestion.trim()}`, modelMode);
-    setTimeout(async () => {
-      await onSendMessage(`[Correct Solution] ${manualSolution.trim()}`, modelMode);
-    }, 200);
-
-    setManualQuestion("");
-    setManualSolution("");
-    setShowDoubtForm(false);
-    alert("Doubt with textbook solution has been logged and synced to your cloud account!");
+    await onSendMessage(promptText, modelMode);
   };
 
   // Web Speech recognition handler
@@ -119,7 +104,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
           <div className="flex items-center gap-2">
             <Bot className="h-6 w-6 text-emerald-neon animate-pulse" />
             <div>
-              <h3 className="font-bold font-display text-white text-base">PW active study tutor</h3>
+              <h3 className="font-bold font-display text-white text-base">PW AI Tutor</h3>
               <p className="text-xs text-[#91ab9d]">
                 Active for: Class {profile.classLevel} · {activeSubName}
               </p>
@@ -129,9 +114,9 @@ export const TutorView: React.FC<TutorViewProps> = ({
           {/* Model toggle selection */}
           <div className="flex items-center gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10 self-start sm:self-center">
             {[
-              { id: "gemini-3.1-flash-lite", label: "Quick Check" },
-              { id: "gemini-3.5-flash", label: "Standard explanation" },
-              { id: "gemini-3.1-pro-preview", label: "Cheat Sheet Mode" }
+              { id: "gemini-3.1-flash-lite", label: "Low-Latency" },
+              { id: "gemini-3.5-flash", label: "Smart Mode" },
+              { id: "gemini-3.1-pro-preview", label: "Reasoning" }
             ].map((m) => (
               <button
                 key={m.id}
@@ -218,52 +203,13 @@ export const TutorView: React.FC<TutorViewProps> = ({
         </form>
       </div>
 
-      {/* Right side: Quickprompts doubts launcher & Cloud Doubt Form */}
+      {/* Right side: Quickprompts doubts launcher */}
       <div className="lg:col-span-4 space-y-6">
         <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-xl font-bold font-display text-white">Manual Doubt Tracker</h3>
-              <p className="text-xs text-[#91ab9d]">Type your own questions & solutions</p>
-            </div>
-            <button
-              onClick={() => setShowDoubtForm(!showDoubtForm)}
-              className="p-1.5 bg-emerald-neon/15 border border-emerald-neon/30 rounded text-emerald-neon text-[10px] uppercase font-black"
-            >
-              {showDoubtForm ? "Close Form" : "Upload Solution"}
-            </button>
+          <div>
+            <h3 className="text-xl font-bold font-display text-white">Quick Doubt Prompts</h3>
+            <p className="text-xs text-[#91ab9d]">Tap any card to query the PW Tutor instantly</p>
           </div>
-
-          {showDoubtForm && (
-            <div className="rounded-2xl border border-emerald-border/20 bg-[#07120f] p-4 space-y-3 animate-in fade-in">
-              <div>
-                <label className="block text-[10px] font-bold text-[#91ab9d] uppercase mb-1">Doubt Question</label>
-                <textarea
-                  value={manualQuestion}
-                  onChange={(e) => setManualQuestion(e.target.value)}
-                  placeholder="e.g. Write Gauss's law formula"
-                  className="w-full h-16 rounded-xl border border-emerald-border/15 bg-white/5 p-2 text-xs text-white focus:outline-none focus:border-emerald-neon"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold text-[#91ab9d] uppercase mb-1">Textbook Correct Answer</label>
-                <textarea
-                  value={manualSolution}
-                  onChange={(e) => setManualSolution(e.target.value)}
-                  placeholder="e.g. Electric flux through a closed surface is 1/ε₀ times the enclosed charge: Φ = Q / ε₀."
-                  className="w-full h-20 rounded-xl border border-emerald-border/15 bg-white/5 p-2 text-xs text-white focus:outline-none focus:border-emerald-neon"
-                />
-              </div>
-
-              <button
-                onClick={handleSaveManualDoubt}
-                className="w-full h-9 rounded-xl bg-emerald-neon text-emerald-950 text-xs font-black uppercase flex items-center justify-center gap-1.5 shadow-neon"
-              >
-                <Save className="h-3.5 w-3.5" /> Save to Cloud Log
-              </button>
-            </div>
-          )}
 
           <div className="space-y-2">
             {presetPrompts.map((promptText, i) => (
@@ -274,7 +220,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
                 className="w-full rounded-2xl border border-emerald-border/10 bg-white/5 p-4 text-left hover:bg-white/10 hover:border-emerald-neon/20 transition-all flex items-start gap-3 group cursor-pointer disabled:opacity-50"
               >
                 <div className="h-8 w-8 rounded-lg bg-emerald-neon/10 border border-emerald-neon/15 flex items-center justify-center font-black text-emerald-neon text-xs shrink-0 mt-0.5">
-                  <BookOpen className="h-3.5 w-3.5" />
+                  AI
                 </div>
                 <div>
                   <h4 className="font-bold text-white text-sm leading-tight group-hover:text-emerald-neon transition-colors">
@@ -288,10 +234,14 @@ export const TutorView: React.FC<TutorViewProps> = ({
             ))}
           </div>
 
-          {/* Sync status card */}
+          {/* Model selection tips */}
           <div className="rounded-2xl border border-emerald-border/10 bg-white/5 p-4 text-xs leading-relaxed text-[#91ab9d] space-y-2">
-            <p className="font-bold text-white">● Cloud Storage Activated:</p>
-            <p>Every doubt question, manual formula checklist, error log entry, and quiz score you enter is synchronized to your account in real-time. Practice anywhere on any device!</p>
+            <p className="font-bold text-white">Model Selection Tip:</p>
+            <ul className="list-disc pl-4 space-y-1">
+              <li><strong>Low-Latency:</strong> Fast response, uses <code>gemini-3.1-flash-lite</code>.</li>
+              <li><strong>Smart Mode:</strong> General academic Q&A, uses <code>gemini-3.5-flash</code>.</li>
+              <li><strong>Reasoning:</strong> Deep thinking for complex math & derivations, uses <code>gemini-3.1-pro-preview</code>.</li>
+            </ul>
           </div>
         </div>
       </div>

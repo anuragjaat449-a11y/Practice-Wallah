@@ -25,8 +25,6 @@ interface PracticeViewProps {
   customMockMistakes: CustomMockMistake[];
   onAddCustomMockMistake: (mistake: Omit<CustomMockMistake, "id" | "timestamp">) => void;
   onClearCustomMockMistakes: () => void;
-  chapterNotes?: Record<string, any>;
-  onSaveChapterNote?: (note: any) => void;
 }
 
 export const PracticeView: React.FC<PracticeViewProps> = ({
@@ -38,8 +36,6 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   customMockMistakes,
   onAddCustomMockMistake,
   onClearCustomMockMistakes,
-  chapterNotes = {},
-  onSaveChapterNote,
 }) => {
   const [activeTab, setActiveTab] = useState<"ai_generated" | "custom_mock">("ai_generated");
   
@@ -49,16 +45,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  // --- TAB 1: Quiz State ---
+  // --- TAB 1: AI Generated Quiz State ---
   const [questions, setQuestions] = useState<AIQuestion[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-
-  // Manual Question Builder States
-  const [showAddQuestion, setShowAddQuestion] = useState(false);
-  const [customQuestionText, setCustomQuestionText] = useState("");
-  const [customOptions, setCustomOptions] = useState(["", "", "", ""]);
-  const [customCorrectIndex, setCustomCorrectIndex] = useState(0);
-  const [customExplanation, setCustomExplanation] = useState("");
 
   // --- TAB 2: Custom Mock State ---
   const [pastedQuestions, setPastedQuestions] = useState("");
@@ -84,211 +73,49 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     setSelectedCh(chapters[0] || "");
   };
 
-  // Get current active chapter's note from centralized store
-  const currentNoteKey = `${selectedSub}_${selectedCh}`;
-  const currentNote = chapterNotes[currentNoteKey];
-
-  // Helper: Generates beautiful offline questions if no custom ones are written yet
-  const generateCurriculumAlignedQuestions = (sub: string, chapter: string): AIQuestion[] => {
-    const subLower = sub.toLowerCase();
-    const chLower = chapter.toLowerCase();
-
-    // Physics sample MCQs
-    if (subLower.includes("phys")) {
-      return [
-        {
-          question: `Which of the following describes the electrostatic field lines due to a positive point charge in ${chapter}?`,
-          options: ["Radially outwards", "Radially inwards", "Circular loops", "No field lines exist"],
-          correctIndex: 0,
-          explanation: "Electric field lines originate from positive charges and terminate at negative charges, creating a radially outward pattern for isolated positive charges.",
-          subject: selectedSub,
-          chapter: selectedCh,
-        },
-        {
-          question: "How does the electrostatic force between two point charges change if the distance between them is halved?",
-          options: ["Halved", "Doubled", "Four times", "One-fourth"],
-          correctIndex: 2,
-          explanation: "According to Coulomb's Law, force is inversely proportional to the square of distance (F ∝ 1/r²). Halving the distance increases force by 2² = 4 times.",
-          subject: selectedSub,
-          chapter: selectedCh,
-        },
-        {
-          question: "The SI unit of permittivity of free space (ε₀) is:",
-          options: ["C² N⁻¹ m⁻²", "N m² C⁻²", "C N m⁻¹", "C² N m²"],
-          correctIndex: 0,
-          explanation: "From Coulomb's Law, ε₀ = q₁q₂ / (4π F r²), which yields units of C² / (N * m²) or C² N⁻¹ m⁻².",
-          subject: selectedSub,
-          chapter: selectedCh,
-        }
-      ];
-    }
-    // Chemistry sample MCQs
-    else if (subLower.includes("chem")) {
-      return [
-        {
-          question: `In organic mechanisms related to ${chapter}, which alkyl halide reacts fastest via the SN2 pathway?`,
-          options: ["Primary Alkyl Halide", "Secondary Alkyl Halide", "Tertiary Alkyl Halide", "Aryl Halide"],
-          correctIndex: 0,
-          explanation: "SN2 reactions proceed in a single step with backside attack. Steric hindrance decreases SN2 rates, making primary halides the most reactive.",
-          subject: selectedSub,
-          chapter: selectedCh,
-        },
-        {
-          question: "Which of the following compounds is optically active (chiral)?",
-          options: ["2-Chlorobutane", "1-Chlorobutane", "2-Chloropropane", "Chlorobenzene"],
-          correctIndex: 0,
-          explanation: "2-Chlorobutane has a chiral carbon attached to four different groups: -H, -Cl, -CH₃, and -CH₂CH₃. Thus, it is optically active.",
-          subject: selectedSub,
-          chapter: selectedCh,
-        }
-      ];
-    }
-    // Math/Calculus sample MCQs
-    else if (subLower.includes("math")) {
-      return [
-        {
-          question: `What is the rate of change (derivative) of f(x) = sin(x) with respect to x in ${chapter}?`,
-          options: ["cos(x)", "-cos(x)", "sin(x)", "-sin(x)"],
-          correctIndex: 0,
-          explanation: "The standard derivative of sin(x) with respect to x is cos(x).",
-          subject: selectedSub,
-          chapter: selectedCh,
-        },
-        {
-          question: "What is the definite integral of f(x) = 2x from x = 1 to x = 3?",
-          options: ["8", "6", "9", "4"],
-          correctIndex: 0,
-          explanation: "The antiderivative of 2x is x². Evaluating from 1 to 3 gives 3² - 1² = 9 - 1 = 8.",
-          subject: selectedSub,
-          chapter: selectedCh,
-        }
-      ];
-    }
-    
-    // Default generic MCQs
-    return [
-      {
-        question: `Which fundamental principle is central to understanding the syllabus chapter: "${chapter}"?`,
-        options: ["Passive reading of textbooks", "Active-testing and question-drills", "Last-minute cramming", "Ignoring syllabus weightage"],
-        correctIndex: 1,
-        explanation: "Cognitive science shows active testing produces up to 150% better board exam retention compared to passive reading.",
-        subject: selectedSub,
-        chapter: selectedCh,
-      },
-      {
-        question: `How should a student use their Error Log while reviewing "${chapter}"?`,
-        options: ["Write errors down and never read them", "Analyze and clear mistakes after practicing", "Avoid mock papers entirely", "Trust memory without reviewing"],
-        correctIndex: 1,
-        explanation: "Regularly checking, modifying, and reviewing mistake patterns ensures a student corrects conceptual blindspots before boards.",
-        subject: selectedSub,
-        chapter: selectedCh,
-      }
-    ];
-  };
-
-  // Local MCQ Question Loader (Preserves 100% Offline Save and Load)
-  const handleGenerateQuestion = () => {
+  // Call server to generate on-demand custom boards-level MCQs
+  const handleGenerateQuestion = async () => {
     setIsLoading(true);
     setQuestions([]);
     setCurrentQuestionIndex(0);
     setFeedback(null);
 
-    setTimeout(() => {
-      try {
-        // Load custom manual questions if they exist in the cloud notes
-        const customQList = currentNote?.customQuizQuestions || [];
-        
-        let loadedList: AIQuestion[] = [];
-        if (customQList.length > 0) {
-          loadedList = customQList.map((q: any) => ({
-            question: q.question,
-            options: q.options,
-            correctIndex: q.correctIndex,
-            explanation: q.explanation || "Reviewing user's manual recall explanation.",
-            subject: selectedSub,
-            chapter: selectedCh,
-          }));
-        } else {
-          // Fallback to high-quality local template questions to keep app interactive
-          loadedList = generateCurriculumAlignedQuestions(selectedSub, selectedCh);
-        }
+    const subName = subjects.find((s) => s.id === selectedSub)?.name || "Science";
 
-        setQuestions(loadedList);
-      } catch (err: any) {
-        setFeedback("Failed to load questions. Please try again.");
-      } finally {
-        setIsLoading(false);
+    try {
+      const response = await fetch("/api/gemini/quiz", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          classLevel: "12",
+          board: "CBSE",
+          subject: subName,
+          chapter: selectedCh,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to contact server-side AI.");
       }
-    }, 200);
-  };
 
-  const handleAddCustomQuestion = () => {
-    if (!onSaveChapterNote) return;
-    if (!customQuestionText.trim() || customOptions.some(opt => !opt.trim())) {
-      alert("Please fill in the question and all 4 options!");
-      return;
-    }
-
-    const newQ: AIQuestion = {
-      question: customQuestionText.trim(),
-      options: customOptions.map(o => o.trim()),
-      correctIndex: customCorrectIndex,
-      explanation: customExplanation.trim() || "Manual revision query answer key.",
-      subject: selectedSub,
-      chapter: selectedCh,
-    };
-
-    const noteToUpdate = currentNote || {
-      subjectId: selectedSub,
-      chapterName: selectedCh,
-      noteContent: "",
-      sharedNotesLink: "",
-      formulaVault: [],
-      flashcards: []
-    };
-
-    const currentCustomQs = noteToUpdate.customQuizQuestions || [];
-    const updatedNote = {
-      ...noteToUpdate,
-      subjectId: selectedSub,
-      chapterName: selectedCh,
-      customQuizQuestions: [...currentCustomQs, newQ],
-    };
-
-    onSaveChapterNote(updatedNote);
-
-    // Reset inputs
-    setCustomQuestionText("");
-    setCustomOptions(["", "", "", ""]);
-    setCustomCorrectIndex(0);
-    setCustomExplanation("");
-    setShowAddQuestion(false);
-    
-    // Automatically load newly updated questions
-    setQuestions([...questions, newQ]);
-    alert("Question added and synced across all devices! Click 'Parse Custom Practice' below to test.");
-  };
-
-  const handleDeleteCustomQuestion = (idxToDelete: number) => {
-    if (!onSaveChapterNote || !currentNote) return;
-    const currentCustomQs = currentNote.customQuizQuestions || [];
-    const updatedQs = currentCustomQs.filter((_: any, idx: number) => idx !== idxToDelete);
-
-    const updatedNote = {
-      ...currentNote,
-      subjectId: selectedSub,
-      chapterName: selectedCh,
-      customQuizQuestions: updatedQs,
-    };
-
-    onSaveChapterNote(updatedNote);
-    alert("Question removed from cloud memory!");
-    
-    // Refresh current local active view list
-    const filteredQuestions = questions.filter((_, idx) => idx !== idxToDelete);
-    setQuestions(filteredQuestions);
-    if (currentQuestionIndex >= filteredQuestions.length && filteredQuestions.length > 0) {
-      setCurrentQuestionIndex(filteredQuestions.length - 1);
+      const data = await response.json();
+      if (data.questions && data.questions.length > 0) {
+        setQuestions(data.questions.map((q: any) => ({
+          question: q.question,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          explanation: q.explanation,
+          subject: selectedSub,
+          chapter: selectedCh,
+        })));
+      } else {
+        throw new Error("No questions returned.");
+      }
+    } catch (err: any) {
+      console.error(err);
+      setFeedback("Failed to load questions from Gemini. Please try again!");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -320,7 +147,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         options: currentQuestion.options,
         correctIndex: currentQuestion.correctIndex,
         userAnswerIndex: idx,
-        explanation: currentQuestion.explanation || "No explanation provided.",
+        explanation: currentQuestion.explanation,
         subjectId: selectedSub,
         chapterName: selectedCh,
       });
@@ -328,7 +155,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   };
 
   // --- Custom Mock Test Handlers ---
-  const handleParseCustomQuestions = () => {
+  const handleParseCustomQuestions = async () => {
     if (!pastedQuestions.trim()) {
       setFeedback("Please insert some question paper text first!");
       return;
@@ -339,60 +166,29 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     setUserAnswers({});
     setEvaluationResult(null);
 
-    setTimeout(() => {
-      try {
-        const rawLines = pastedQuestions.split("\n").map(l => l.trim()).filter(l => l.length > 0);
-        const parsed: Array<{ id: string; question: string; options: string[] }> = [];
-        
-        let currentQText = "";
-        let currentOpts: string[] = [];
-        
-        const pushCurrent = () => {
-          if (currentQText) {
-            parsed.push({
-              id: `custom-q-${parsed.length}-${Date.now()}`,
-              question: currentQText,
-              options: currentOpts.length > 0 ? currentOpts : ["Option A", "Option B", "Option C", "Option D"],
-            });
-          }
-        };
+    try {
+      const response = await fetch("/api/gemini/parse-mock-questions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ questionsText: pastedQuestions }),
+      });
 
-        rawLines.forEach(line => {
-          // Check if it's an option: matches (A) or A) or A. or a. or 1) etc.
-          const optMatch = line.match(/^([A-D]|[a-d]|[1-4])[\s\.\)\-]/i);
-          if (optMatch) {
-            const body = line.replace(/^([A-D]|[a-d]|[1-4])[\s\.\)\-]/i, "").trim();
-            currentOpts.push(body);
-          } else {
-            const newQMatch = line.match(/^(Q|Question|\d+)/i) || line.includes("?");
-            if (newQMatch && currentQText) {
-              pushCurrent();
-              currentQText = line;
-              currentOpts = [];
-            } else {
-              if (!currentQText) {
-                currentQText = line;
-              } else {
-                currentQText += " " + line;
-              }
-            }
-          }
-        });
-        
-        pushCurrent(); // Push final question
-        
-        if (parsed.length > 0) {
-          setParsedQuestions(parsed);
-        } else {
-          throw new Error("No questions were extracted. Check your copy format.");
-        }
-      } catch (err: any) {
-        console.error(err);
-        setFeedback(err.message || "Failed to parse questions text locally. Try separating questions clearly!");
-      } finally {
-        setIsLoading(false);
+      if (!response.ok) {
+        throw new Error("Failed to parse questions.");
       }
-    }, 200);
+
+      const data = await response.json();
+      if (data.questions && data.questions.length > 0) {
+        setParsedQuestions(data.questions);
+      } else {
+        throw new Error("No questions were extracted. Check your paste format.");
+      }
+    } catch (err: any) {
+      console.error(err);
+      setFeedback(err.message || "Failed to parse questions text. Try again!");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSelectCustomOption = (qId: string, optionText: string) => {
@@ -409,7 +205,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     }));
   };
 
-  const handleEvaluateCustomMockTest = () => {
+  const handleEvaluateCustomMockTest = async () => {
     if (!pastedAnswerKey.trim()) {
       setFeedback("Please insert an Answer Key at the end so we can evaluate your test!");
       return;
@@ -418,80 +214,53 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     setIsEvaluating(true);
     setFeedback(null);
 
-    setTimeout(() => {
-      try {
-        const keyUpper = pastedAnswerKey.toUpperCase();
-        const results: any[] = [];
-        let scoreSum = 0;
+    try {
+      const response = await fetch("/api/gemini/evaluate-mock-test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          questions: parsedQuestions,
+          answers: userAnswers,
+          answerKey: pastedAnswerKey,
+        }),
+      });
 
-        parsedQuestions.forEach((q, idx) => {
-          let correctAnswer = "A"; // default
-          const lineRegex = new RegExp(`(?:Q|Question|\\b)?${idx + 1}\\b[^a-z0-9]*(A|B|C|D)\\b`, "i");
-          const lineMatch = keyUpper.match(lineRegex);
-          
-          if (lineMatch) {
-            correctAnswer = lineMatch[1];
-          } else {
-            const letterMatches = keyUpper.match(/\b(A|B|C|D)\b/g);
-            if (letterMatches && letterMatches[idx]) {
-              correctAnswer = letterMatches[idx];
-            }
-          }
-
-          const userAnswerRaw = userAnswers[q.id] || "";
-          const userAnswerLetter = userAnswerRaw.trim().toUpperCase()[0] || "None";
-          
-          const isCorrect = userAnswerLetter === correctAnswer || userAnswerRaw.trim().toLowerCase() === correctAnswer.toLowerCase();
-          if (isCorrect) scoreSum++;
-
-          results.push({
-            id: q.id,
-            questionText: q.question,
-            userAnswer: userAnswerRaw || "Unanswered",
-            correctAnswer: correctAnswer,
-            isCorrect: isCorrect,
-            explanation: `According to the provided Answer Key, the correct response is option [${correctAnswer}].`,
-          });
-        });
-
-        const scorePct = parsedQuestions.length > 0 ? Math.round((scoreSum / parsedQuestions.length) * 100) : 0;
-        const data = {
-          overallScore: scorePct,
-          results,
-        };
-
-        setEvaluationResult(data);
-
-        // Log to Test History
-        onAddTestRecord({
-          date: new Date().toISOString().slice(0, 10),
-          score: data.overallScore,
-          subject: selectedSub,
-          chapter: selectedCh || "Custom Mock Paper",
-          questionText: `Custom Mock Test - Score: ${data.overallScore}%`,
-        });
-
-        // Automatically extract and store wrong answers to display in the next mock test reviews!
-        data.results.forEach((res: any) => {
-          if (!res.isCorrect) {
-            onAddCustomMockMistake({
-              question: res.questionText,
-              options: parsedQuestions.find((q) => q.id === res.id)?.options || [],
-              correctIndex: -1, // Custom evaluation doesn't require index
-              userAnswerIndex: -1,
-              explanation: res.explanation,
-              subjectId: selectedSub,
-              chapterName: selectedCh || "Custom Mock Paper",
-            });
-          }
-        });
-      } catch (err: any) {
-        console.error(err);
-        setFeedback(err.message || "Failed to check mock test carefully. Please retry!");
-      } finally {
-        setIsEvaluating(false);
+      if (!response.ok) {
+        throw new Error("Failed to evaluate mock test.");
       }
-    }, 300);
+
+      const data = await response.json();
+      setEvaluationResult(data);
+
+      // Log to Test History
+      onAddTestRecord({
+        date: new Date().toISOString().slice(0, 10),
+        score: data.overallScore,
+        subject: selectedSub,
+        chapter: selectedCh || "Custom Mock Paper",
+        questionText: `Custom Mock Test - Score: ${data.overallScore}%`,
+      });
+
+      // Automatically extract and store wrong answers to display in the next mock test reviews!
+      data.results.forEach((res: any) => {
+        if (!res.isCorrect) {
+          onAddCustomMockMistake({
+            question: res.questionText,
+            options: parsedQuestions.find((q) => q.id === res.id)?.options || [],
+            correctIndex: -1, // Custom evaluation doesn't require index
+            userAnswerIndex: -1,
+            explanation: res.explanation,
+            subjectId: selectedSub,
+            chapterName: selectedCh || "Custom Mock Paper",
+          });
+        }
+      });
+    } catch (err: any) {
+      console.error(err);
+      setFeedback(err.message || "Failed to check mock test carefully. Please retry!");
+    } finally {
+      setIsEvaluating(false);
+    }
   };
 
   const handleResetCustomMock = () => {
@@ -543,120 +312,21 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           </button>
         </div>
 
-        {/* --- TAB 1: MCQS --- */}
+        {/* --- TAB 1: AI GENERATED MCQS --- */}
         {activeTab === "ai_generated" && (
           <div className="space-y-6">
             <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-neon/15 px-3 py-1 text-xs font-black text-emerald-neon uppercase tracking-wider">
-                    ⚡ Study Command Center
-                  </span>
-                  <h3 className="text-2xl font-black font-display text-white mt-1">
-                    Practice & Revision Room
-                  </h3>
-                  <p className="text-xs text-[#91ab9d]">
-                    Create custom flash-quizzes manually or load curriculum-aligned active-recall MCQ templates.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setShowAddQuestion(!showAddQuestion)}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-neon/15 border border-emerald-neon/30 text-emerald-neon text-xs font-black uppercase hover:bg-emerald-neon/25 transition-all shrink-0 cursor-pointer flex items-center gap-1.5"
-                >
-                  <Sparkles className="h-4 w-4" /> Add Manual Question
-                </button>
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-neon/15 px-3 py-1 text-xs font-black text-emerald-neon uppercase tracking-wider">
+                  ✨ Adaptive AI Mock Generator
+                </span>
+                <h3 className="text-2xl font-black font-display text-white mt-1">
+                  Test Prep Practice Room
+                </h3>
+                <p className="text-xs text-[#91ab9d]">
+                  Target any specific chapter! Gemini will instantly create high-quality board-level MCQs.
+                </p>
               </div>
-
-              {showAddQuestion && (
-                <div className="rounded-2xl border border-emerald-border/20 bg-[#07120f]/80 p-5 space-y-4 animate-in fade-in slide-in-from-top-3">
-                  <div className="flex items-center justify-between border-b border-white/5 pb-2">
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">
-                      Add Custom MCQ Question
-                    </span>
-                    <button
-                      onClick={() => setShowAddQuestion(false)}
-                      className="text-[11px] text-[#91ab9d] hover:text-white"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-[10px] font-bold text-[#91ab9d] uppercase mb-1">Question Prompt</label>
-                      <input
-                        type="text"
-                        value={customQuestionText}
-                        onChange={(e) => setCustomQuestionText(e.target.value)}
-                        placeholder="e.g. Which logic gate is known as a universal gate?"
-                        className="w-full h-10 rounded-xl border border-emerald-border/15 bg-[#07120f] px-3 text-xs text-white focus:outline-none focus:border-emerald-neon"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {customOptions.map((opt, idx) => (
-                        <div key={idx} className="space-y-1">
-                          <label className="block text-[9px] font-bold text-[#91ab9d] uppercase">
-                            Option {String.fromCharCode(65 + idx)}
-                          </label>
-                          <input
-                            type="text"
-                            value={opt}
-                            onChange={(e) => {
-                              const newOpts = [...customOptions];
-                              newOpts[idx] = e.target.value;
-                              setCustomOptions(newOpts);
-                            }}
-                            placeholder={`Option ${String.fromCharCode(65 + idx)}`}
-                            className="w-full h-9 rounded-lg border border-emerald-border/10 bg-[#07120f] px-3 text-xs text-white focus:outline-none focus:border-emerald-neon"
-                          />
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                      <div>
-                        <label className="block text-[10px] font-bold text-[#91ab9d] uppercase mb-1">
-                          Correct Option Key
-                        </label>
-                        <select
-                          value={customCorrectIndex}
-                          onChange={(e) => setCustomCorrectIndex(Number(e.target.value))}
-                          className="w-full h-9 rounded-lg border border-emerald-border/15 bg-[#07120f] px-2 text-xs text-white focus:outline-none focus:border-emerald-neon"
-                        >
-                          {customOptions.map((_, idx) => (
-                            <option key={idx} value={idx}>
-                              Option {String.fromCharCode(65 + idx)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] font-bold text-[#91ab9d] uppercase mb-1">
-                          Explanation (For Active Learning)
-                        </label>
-                        <input
-                          type="text"
-                          value={customExplanation}
-                          onChange={(e) => setCustomExplanation(e.target.value)}
-                          placeholder="e.g. NAND/NOR are universal gates because they can construct any other gate."
-                          className="w-full h-9 rounded-lg border border-emerald-border/15 bg-[#07120f] px-3 text-xs text-white focus:outline-none focus:border-emerald-neon"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end pt-2">
-                      <button
-                        onClick={handleAddCustomQuestion}
-                        className="h-9 px-5 rounded-xl bg-emerald-neon text-emerald-950 text-xs font-black uppercase shadow-neon"
-                      >
-                        Save Cloud Question
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
@@ -690,24 +360,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-center gap-3 pt-1">
-                <button
-                  onClick={handleGenerateQuestion}
-                  disabled={isLoading || !selectedCh}
-                  className="flex-1 flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-neon text-sm font-black text-emerald-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                >
-                  <Sparkles className="h-5 w-5" />
-                  {currentNote?.customQuizQuestions?.length > 0
-                    ? `Load Custom Chapter Test (${currentNote.customQuizQuestions.length} Questions)`
-                    : "Parse Practice MCQ Deck"}
-                </button>
-              </div>
-
-              {currentNote?.customQuizQuestions?.length > 0 && (
-                <p className="text-[10px] text-emerald-neon/80 font-semibold text-center uppercase tracking-wider font-mono">
-                  ● Cloud Check: {currentNote.customQuizQuestions.length} custom-authored questions securely backed up for this chapter
-                </p>
-              )}
+              <button
+                onClick={handleGenerateQuestion}
+                disabled={isLoading || !selectedCh}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-neon text-sm font-black text-emerald-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+              >
+                <Sparkles className="h-5 w-5" />
+                {isLoading ? "Generating with Gemini..." : "Generate Custom Board MCQs"}
+              </button>
             </div>
 
             {/* Display loading screen */}
@@ -720,7 +380,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                   </div>
                 </div>
                 <div className="space-y-1.5 max-w-sm">
-                  <p className="text-base font-bold text-white">Loading practice questions...</p>
+                  <p className="text-base font-bold text-white">Gemini is creating a custom question...</p>
                   <p className="text-xs text-[#91ab9d] leading-relaxed">
                     "Active testing is 150% more efficient for recall compared to rereading notes passively."
                   </p>
@@ -733,28 +393,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               <div className="rounded-3xl border border-emerald-border/40 bg-[#0c1c18] p-6 shadow-premium space-y-5 animate-in fade-in zoom-in-95">
                 <div className="flex items-center justify-between border-b border-white/5 pb-3">
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-neon/15 px-2.5 py-0.5 text-xs font-black text-emerald-neon uppercase tracking-wider">
-                    {subjects.find((s) => s.id === currentQuestion.subject)?.name} · Practice
+                    {subjects.find((s) => s.id === currentQuestion.subject)?.name} · Topic Quiz
                   </span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-[#91ab9d] font-bold">
-                      Question {currentQuestionIndex + 1} of {questions.length}
-                    </span>
-                    {/* Delete Question Button if it is custom-authored */}
-                    {currentNote?.customQuizQuestions?.some((q: any) => q.question === currentQuestion.question) && (
-                      <button
-                        onClick={() => {
-                          const idxInCloud = currentNote.customQuizQuestions.findIndex((q: any) => q.question === currentQuestion.question);
-                          if (idxInCloud !== -1 && window.confirm("Delete this question from your cloud database?")) {
-                            handleDeleteCustomQuestion(idxInCloud);
-                          }
-                        }}
-                        className="text-rose-400 hover:text-rose-300 p-1 bg-rose-500/10 rounded transition-all"
-                        title="Delete question from cloud"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
+                  <span className="text-xs text-[#91ab9d] font-bold">
+                    Question {currentQuestionIndex + 1} of {questions.length}
+                  </span>
                 </div>
 
                 <div className="space-y-2">

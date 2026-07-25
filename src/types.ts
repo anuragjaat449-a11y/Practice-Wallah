@@ -84,7 +84,6 @@ export interface ChapterNote {
   cheatSheet?: string;
   formulaVault?: string[];
   flashcards?: { id: string; front: string; back: string; known: boolean }[];
-  customQuizQuestions?: AIQuestion[];
 }
 
 export interface AIPlanData {

@@ -455,7 +455,7 @@ export default function App() {
     });
   };
 
-  // Local Study Companion Assistant (Offline-first, 100% reliable)
+  // Chat with Gemini over Express API
   const handleSendMessage = async (text: string, modelName: string) => {
     const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const userMsg: ChatMessage = { id: `m-u-${Date.now()}`, role: "user", text, timestamp };
@@ -463,60 +463,46 @@ export default function App() {
     setChats((prev) => [...prev, userMsg]);
     setIsChatLoading(true);
 
-    setTimeout(() => {
-      try {
-        const textLower = text.toLowerCase();
-        let reply = "";
+    try {
+      const response = await fetch("/api/gemini/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [...chats, userMsg],
+          model: modelName,
+          classLevel: profile?.classLevel,
+          board: profile?.board,
+          stream: profile?.stream,
+          currentSubject: selectedSubjectId,
+        }),
+      });
 
-        if (textLower.includes("plan") || textLower.includes("study")) {
-          reply = `Here is your high-yield board exam preparation plan for ${selectedSubjectId.toUpperCase()}:\n\n` +
-            `1. **Active Recall Phase (Days 1-5)**: Instead of rereading chapters, open your "Study Notes Vault" and build flashcards for the core formulas.\n` +
-            `2. **Mistake Tracking (Days 6-10)**: Solve the past year board questions. If you get any question wrong, immediately record it in your "Error Log" with the conceptual correction.\n` +
-            `3. **Active Drills (Days 11-15)**: Open the "Mock Test Room" and parse custom practice question decks. Repeat the ones you missed to seal them in long-term memory.`;
-        } else if (textLower.includes("mnemonic") || textLower.includes("remember")) {
-          reply = `Here are high-yield memorization mnemonics for your board syllabus:\n\n` +
-            `• **Physics (Electromagnetic Spectrum)**: *Roman Men Invented Very Unusual X-Ray Guns* (Radio, Micro, Infrared, Visible, UV, X-ray, Gamma).\n` +
-            `• **Chemistry (Redox Reactions)**: *OIL RIG* (Oxidation Is Loss, Reduction Is Gain) or *LEO says GER* (Lose Electrons Oxidation, Gain Electrons Reduction).\n` +
-            `• **Math (Trigonometric Ratios)**: *Some People Have Curly Brown Hair Turned Permanently Black* (sin=P/H, cos=B/H, tan=P/B).`;
-        } else if (textLower.includes("formula") || textLower.includes("equation")) {
-          reply = `Here are the foundational mathematical expressions for ${selectedSubjectId.toUpperCase()} boards review:\n\n` +
-            `• **Physics (Electrostatics)**: Coulomb's Force: F = q₁q₂ / (4πε₀r²)\n` +
-            `• **Chemistry (Chemical Kinetics)**: Rate Equation: k = Ae^(-Ea/RT)\n` +
-            `• **Math (Calculus Integration)**: ∫(1/x) dx = ln|x| + C`;
-        } else if (textLower.includes("coulomb") || textLower.includes("electrostatic") || textLower.includes("charge")) {
-          reply = `**Coulomb's Law Summary (Board Exam High-Yield):**\n\n` +
-            `1. **Statement**: The electrostatic force of attraction or repulsion between two point charges is directly proportional to the product of the charges and inversely proportional to the square of the distance between them.\n` +
-            `2. **Formula**: F = k * (q₁ * q₂) / r²\n` +
-            `3. **Constant (k)**: k = 1 / (4πε₀) ≈ 9 × 10⁹ N m² C⁻² in vacuum.\n` +
-            `4. **Key Direction**: Like charges repel; unlike charges attract. Always check vector symmetry!`;
-        } else if (textLower.includes("derivative") || textLower.includes("integral") || textLower.includes("calculus")) {
-          reply = `**Calculus Cheat Sheet (Board Prep Masterclass):**\n\n` +
-            `• d/dx [sin(x)] = cos(x)\n` +
-            `• d/dx [cos(x)] = -sin(x)\n` +
-            `• d/dx [e^x] = e^x\n` +
-            `• ∫ e^x dx = e^x + C\n` +
-            `• ∫ sec²(x) dx = tan(x) + C`;
-        } else {
-          reply = `I have received your study question: "${text}".\n\n` +
-            `As your local study assistant, here is your board prep check:\n` +
-            `• **Subject Focus**: ${selectedSubjectId.toUpperCase()}\n` +
-            `• **Board Setting**: Class ${profile?.classLevel || "12"} (${profile?.board || "CBSE"})\n\n` +
-            `To achieve an excellent score, make sure to add this concept to your custom **Study Notes Vault** or create manual mock test cards for active testing! Keep up the hard work.`;
-        }
-
-        const botMsg: ChatMessage = {
-          id: `m-b-${Date.now()}`,
-          role: "bot",
-          text: reply,
-          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        };
-        setChats((prev) => [...prev, botMsg]);
-      } catch (err: any) {
-        console.error(err);
-      } finally {
-        setIsChatLoading(false);
+      if (!response.ok) {
+        throw new Error("Failed to secure answer from server AI.");
       }
-    }, 200);
+
+      const data = await response.json();
+      const botMsg: ChatMessage = {
+        id: `m-b-${Date.now()}`,
+        role: "bot",
+        text: data.text,
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      };
+      setChats((prev) => [...prev, botMsg]);
+    } catch (err: any) {
+      console.error(err);
+      setChats((prev) => [
+        ...prev,
+        {
+          id: `m-e-${Date.now()}`,
+          role: "bot",
+          text: "My server API key seems to be offline or misconfigured. Let me check the connection, please ask again shortly!",
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        },
+      ]);
+    } finally {
+      setIsChatLoading(false);
+    }
   };
 
   // Trigger paid model flow popup UI if they use high thinking
@@ -904,8 +890,6 @@ export default function App() {
                     customMockMistakes={customMockMistakes}
                     onAddCustomMockMistake={handleAddCustomMockMistake}
                     onClearCustomMockMistakes={handleClearCustomMockMistakes}
-                    chapterNotes={chapterNotes}
-                    onSaveChapterNote={handleSaveChapterNote}
                   />
                 ),
                 subjective: (
@@ -913,8 +897,6 @@ export default function App() {
                     subjects={activeSubjects}
                     chapterMap={CHAPTER_MAP}
                     onSaveFormula={handleAddFormula}
-                    chapterNotes={chapterNotes}
-                    onSaveChapterNote={handleSaveChapterNote}
                   />
                 ),
                 notes: (
