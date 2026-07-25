@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Subject, TestRecord, AIQuestion, CustomMockMistake } from "../types";
+import { Subject, TestRecord, AIQuestion, CustomMockMistake, ErrorLogItem } from "../types";
 import { 
   BookOpen, 
   Sparkles, 
@@ -25,6 +25,7 @@ interface PracticeViewProps {
   customMockMistakes: CustomMockMistake[];
   onAddCustomMockMistake: (mistake: Omit<CustomMockMistake, "id" | "timestamp">) => void;
   onClearCustomMockMistakes: () => void;
+  onAddError: (error: Omit<ErrorLogItem, "id">) => void;
 }
 
 export const PracticeView: React.FC<PracticeViewProps> = ({
@@ -36,6 +37,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   customMockMistakes,
   onAddCustomMockMistake,
   onClearCustomMockMistakes,
+  onAddError,
 }) => {
   const [activeTab, setActiveTab] = useState<"ai_generated" | "custom_mock">("ai_generated");
   
@@ -158,6 +160,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         subjectId: selectedSub,
         chapterName: selectedCh,
       });
+
+      onAddError({
+        subject: selectedSub,
+        chapter: selectedCh,
+        mistake: `Mock Test Mistake\n\nQuestion: ${currentQuestion.question}\nYour Answer: ${currentQuestion.options[idx]}\nCorrect Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
+        fix: currentQuestion.explanation,
+        status: "Open"
+      });
     }
 
     // Auto-advance to the next question after a brief delay
@@ -270,6 +280,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             subjectId: selectedSub,
             chapterName: selectedCh || "Custom Mock Paper",
           });
+
+          onAddError({
+            subject: selectedSub,
+            chapter: selectedCh || "Custom Mock Paper",
+            mistake: `Custom Mock Mistake\n\nQuestion: ${res.questionText}\nYour Answer: ${res.userAnswer}\nCorrect Answer: ${res.correctAnswer}`,
+            fix: res.explanation,
+            status: "Open"
+          });
         }
       });
     } catch (err: any) {
@@ -298,7 +316,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       <div className="lg:col-span-8 space-y-6">
         
         {/* Navigation Tabs */}
-        <div className="flex rounded-2xl bg-emerald-deep/40 border border-emerald-border/20 p-1">
+        <div className="flex rounded-2xl bg-slate-900/40 border border-white/10 p-1">
           <button
             onClick={() => {
               setActiveTab("ai_generated");
@@ -306,7 +324,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             }}
             className={`flex-1 py-2.5 text-xs font-black rounded-xl uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === "ai_generated"
-                ? "bg-emerald-neon text-emerald-950 shadow-neon font-extrabold"
+                ? "bg-blue-500 text-blue-950 shadow-neon font-extrabold"
                 : "text-[#91ab9d] hover:text-white"
             }`}
           >
@@ -320,7 +338,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             }}
             className={`flex-1 py-2.5 text-xs font-black rounded-xl uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
               activeTab === "custom_mock"
-                ? "bg-emerald-neon text-emerald-950 shadow-neon font-extrabold"
+                ? "bg-blue-500 text-blue-950 shadow-neon font-extrabold"
                 : "text-[#91ab9d] hover:text-white"
             }`}
           >
@@ -332,9 +350,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         {/* --- TAB 1: AI GENERATED MCQS --- */}
         {activeTab === "ai_generated" && (
           <div className="space-y-6">
-            <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+            <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-neon/15 px-3 py-1 text-xs font-black text-emerald-neon uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-600/10 px-3 py-1 text-xs font-black text-blue-400 uppercase tracking-wider">
                   ✨ Adaptive AI Mock Generator
                 </span>
                 <h3 className="text-2xl font-black font-display text-white mt-1">
@@ -351,7 +369,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                   <select
                     value={selectedSub}
                     onChange={(e) => handleSubjectChange(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-emerald-border/20 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
                   >
                     {subjects.map((sub) => (
                       <option key={sub.id} value={sub.id}>
@@ -366,7 +384,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                   <select
                     value={selectedCh}
                     onChange={(e) => setSelectedCh(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-emerald-border/20 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
                   >
                     {currentChapters.map((ch) => (
                       <option key={ch} value={ch}>
@@ -380,7 +398,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               <button
                 onClick={handleGenerateQuestion}
                 disabled={isLoading || !selectedCh}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-neon text-sm font-black text-emerald-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer active:scale-95 transition-transform"
               >
                 <Sparkles className="h-5 w-5" />
                 {isLoading ? "Generating with Gemini..." : "Generate Custom Board MCQs"}
@@ -389,11 +407,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
             {/* Display loading screen */}
             {isLoading && (
-              <div className="rounded-3xl border border-emerald-border/30 bg-white/5 p-12 text-center flex flex-col items-center justify-center space-y-4">
+              <div className="rounded-3xl border border-white/10/30 bg-white/5 p-12 text-center flex flex-col items-center justify-center space-y-4">
                 <div className="relative flex h-14 w-14 items-center justify-center">
-                  <div className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-neon opacity-75"></div>
-                  <div className="relative inline-flex rounded-full h-10 w-10 bg-emerald-neon/30 border border-emerald-neon flex items-center justify-center">
-                    <Sparkles className="h-5 w-5 text-emerald-neon" />
+                  <div className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-500 opacity-75"></div>
+                  <div className="relative inline-flex rounded-full h-10 w-10 bg-blue-500/30 border border-emerald-neon flex items-center justify-center">
+                    <Sparkles className="h-5 w-5 text-blue-400" />
                   </div>
                 </div>
                 <div className="space-y-1.5 max-w-sm">
@@ -407,9 +425,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
             {/* Display active question card */}
             {currentQuestion && (
-              <div className="rounded-3xl border border-emerald-border/40 bg-[#0c1c18] p-6 shadow-premium space-y-5 animate-in fade-in zoom-in-95">
+              <div className="rounded-3xl border border-white/20 bg-[#0c1c18] p-6 shadow-float space-y-5 animate-in fade-in zoom-in-95">
                 <div className="flex items-center justify-between border-b border-white/5 pb-3">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-neon/15 px-2.5 py-0.5 text-xs font-black text-emerald-neon uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-600/10 px-2.5 py-0.5 text-xs font-black text-blue-400 uppercase tracking-wider">
                     {subjects.find((s) => s.id === currentQuestion.subject)?.name} · Topic Quiz
                   </span>
                   <span className="text-xs text-[#91ab9d] font-bold">
@@ -430,13 +448,13 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                     const isCorrectOption = idx === currentQuestion.correctIndex;
                     const hasAnswered = currentQuestion.answeredIndex !== undefined;
 
-                    let optStyle = "border-emerald-border/10 bg-white/5 hover:bg-white/10 text-white";
+                    let optStyle = "border-white/5 bg-white/5 hover:bg-white/10 text-white";
                     let icon = null;
 
                     if (hasAnswered) {
                       if (isCorrectOption) {
-                        optStyle = "border-emerald-neon bg-emerald-neon/10 text-emerald-neon font-black";
-                        icon = <CheckCircle2 className="h-5 w-5 text-emerald-neon" />;
+                        optStyle = "border-emerald-neon bg-blue-600/10 text-blue-400 font-black";
+                        icon = <CheckCircle2 className="h-5 w-5 text-blue-400" />;
                       } else if (isSelected) {
                         optStyle = "border-red-500 bg-red-500/10 text-red-400 font-black";
                         icon = <XCircle className="h-5 w-5 text-red-400" />;
@@ -455,7 +473,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                         }`}
                       >
                         <span>
-                          <strong className="mr-1.5 font-display text-emerald-neon">{String.fromCharCode(65 + idx)}.</strong>
+                          <strong className="mr-1.5 font-display text-blue-400">{String.fromCharCode(65 + idx)}.</strong>
                           {option}
                         </span>
                         {icon}
@@ -466,8 +484,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
                 {/* Explanations section */}
                 {currentQuestion.answeredIndex !== undefined && (
-                  <div className="rounded-2xl border border-emerald-border/20 bg-white/5 p-4 space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-black uppercase text-emerald-neon">
+                  <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-2">
+                    <div className="flex items-center gap-1.5 text-xs font-black uppercase text-blue-400">
                       <Trophy className="h-4 w-4" /> Academic Explanation
                     </div>
                     <p className="text-xs md:text-sm text-[#91ab9d] leading-relaxed font-sans">
@@ -489,14 +507,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                         {currentQuestionIndex < questions.length - 1 ? (
                           <button
                             onClick={() => setCurrentQuestionIndex((prev) => prev + 1)}
-                            className="inline-flex h-8 items-center gap-1 rounded-xl bg-emerald-neon/10 px-3 text-xs font-extrabold text-emerald-neon border border-emerald-neon/20 hover:bg-emerald-neon/25 transition-colors"
+                            className="inline-flex h-8 items-center gap-1 rounded-xl bg-blue-600/10 px-3 text-xs font-extrabold text-blue-400 border border-emerald-neon/20 hover:bg-blue-500/25 transition-colors"
                           >
                             Next Question
                           </button>
                         ) : (
                           <button
                             onClick={handleGenerateQuestion}
-                            className="inline-flex h-8 items-center gap-1 rounded-xl bg-emerald-neon/10 px-3 text-xs font-extrabold text-emerald-neon border border-emerald-neon/20 hover:bg-emerald-neon/25 transition-colors"
+                            className="inline-flex h-8 items-center gap-1 rounded-xl bg-blue-600/10 px-3 text-xs font-extrabold text-blue-400 border border-emerald-neon/20 hover:bg-blue-500/25 transition-colors active:scale-95 transition-transform"
                           >
                             <RefreshCw className="h-3 w-3 animate-spin" /> Generate New Set
                           </button>
@@ -509,8 +527,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             )}
 
             {!currentQuestion && !isLoading && (
-              <div className="rounded-3xl border border-dashed border-emerald-border/20 p-16 text-center space-y-3">
-                <BookOpen className="h-10 w-10 text-emerald-neon/60 mx-auto" />
+              <div className="rounded-3xl border border-dashed border-white/10 p-16 text-center space-y-3">
+                <BookOpen className="h-10 w-10 text-blue-400/60 mx-auto" />
                 <p className="text-base font-bold text-white">Quiz Room is Empty</p>
                 <p className="text-xs text-[#91ab9d] max-w-sm mx-auto">
                   Choose a subject/chapter above, and click generate to populate a board-level MCQ!
@@ -526,7 +544,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             
             {/* Input / Config Box */}
             {parsedQuestions.length === 0 && (
-              <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4 animate-in fade-in">
+              <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4 animate-in fade-in">
                 <div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-black text-amber-400 uppercase tracking-wider">
                     📝 Custom Question Parser
@@ -545,7 +563,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                     <select
                       value={selectedSub}
                       onChange={(e) => handleSubjectChange(e.target.value)}
-                      className="h-11 w-full rounded-xl border border-emerald-border/20 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
+                      className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
                     >
                       {subjects.map((sub) => (
                         <option key={sub.id} value={sub.id}>
@@ -560,7 +578,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                     <select
                       value={selectedCh}
                       onChange={(e) => setSelectedCh(e.target.value)}
-                      className="h-11 w-full rounded-xl border border-emerald-border/20 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
+                      className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
                     >
                       {currentChapters.map((ch) => (
                         <option key={ch} value={ch}>
@@ -581,7 +599,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                           setPastedQuestions(text);
                         } catch {}
                       }}
-                      className="text-[10px] text-emerald-neon hover:underline flex items-center gap-1"
+                      className="text-[10px] text-blue-400 hover:underline flex items-center gap-1"
                     >
                       <Clipboard className="h-3 w-3" /> Paste from Clipboard
                     </button>
@@ -597,14 +615,14 @@ C) Volt-meter
 D) Farad/meter
 
 2. Briefly state Lenz's law of electromagnetic induction.`}
-                    className="w-full h-44 rounded-2xl border border-emerald-border/20 bg-[#07120f] p-4 text-sm text-white focus:border-emerald-neon focus:outline-none font-sans resize-y"
+                    className="w-full h-44 rounded-2xl border border-white/10 bg-[#07120f] p-4 text-sm text-white focus:border-emerald-neon focus:outline-none font-sans resize-y"
                   />
                 </div>
 
                 <button
                   onClick={handleParseCustomQuestions}
                   disabled={isLoading || !pastedQuestions.trim()}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-400 text-sm font-black text-amber-950 shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-400 text-sm font-black text-amber-950 shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer active:scale-95 transition-transform"
                 >
                   <Sparkles className="h-5 w-5" />
                   {isLoading ? "AI Formatting Paper..." : "Format Questions & Start Test"}
@@ -632,7 +650,7 @@ D) Farad/meter
 
             {/* Display Interactive Parsed Quiz Workbook */}
             {parsedQuestions.length > 0 && !evaluationResult && (
-              <div className="rounded-3xl border border-emerald-border/40 bg-[#0c1c18] p-6 shadow-premium space-y-6 animate-in zoom-in-95">
+              <div className="rounded-3xl border border-white/20 bg-[#0c1c18] p-6 shadow-float space-y-6 animate-in zoom-in-95">
                 <div className="flex items-center justify-between border-b border-white/5 pb-3">
                   <div>
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-black text-amber-400 uppercase tracking-wider">
@@ -642,7 +660,7 @@ D) Farad/meter
                   </div>
                   <button
                     onClick={handleResetCustomMock}
-                    className="text-xs text-[#91ab9d] hover:text-red-400"
+                    className="text-xs text-[#91ab9d] hover:text-red-400 active:scale-95 transition-transform"
                   >
                     Reset & Paste Again
                   </button>
@@ -654,7 +672,7 @@ D) Farad/meter
                     return (
                       <div key={q.id} className="p-4 rounded-2xl bg-white/5 border border-white/5 space-y-3">
                         <div className="flex items-start gap-2.5">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-neon/10 text-xs font-black text-emerald-neon border border-emerald-neon/20">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-600/10 text-xs font-black text-blue-400 border border-emerald-neon/20">
                             {qIdx + 1}
                           </span>
                           <p className="text-sm md:text-base font-bold text-white leading-relaxed">
@@ -672,12 +690,12 @@ D) Farad/meter
                                   onClick={() => handleSelectCustomOption(q.id, opt)}
                                   className={`rounded-xl border p-3 text-left text-xs md:text-sm transition-all duration-150 flex items-center justify-between gap-2 ${
                                     isSelected
-                                      ? "border-emerald-neon bg-emerald-neon/10 text-emerald-neon font-black"
+                                      ? "border-emerald-neon bg-blue-600/10 text-blue-400 font-black"
                                       : "border-white/5 bg-white/5 hover:bg-white/10 text-white/80"
                                   }`}
                                 >
                                   <span>
-                                    <strong className="mr-1.5 text-emerald-neon">{String.fromCharCode(65 + optIdx)}.</strong>
+                                    <strong className="mr-1.5 text-blue-400">{String.fromCharCode(65 + optIdx)}.</strong>
                                     {opt}
                                   </span>
                                 </button>
@@ -690,7 +708,7 @@ D) Farad/meter
                               value={userAnswers[q.id] || ""}
                               onChange={(e) => handleTypeCustomAnswer(q.id, e.target.value)}
                               placeholder="Type your brief solution or written response..."
-                              className="w-full h-20 rounded-xl border border-emerald-border/20 bg-[#07120f] p-3 text-xs md:text-sm text-white focus:border-emerald-neon focus:outline-none font-sans resize-y"
+                              className="w-full h-20 rounded-xl border border-white/10 bg-[#07120f] p-3 text-xs md:text-sm text-white focus:border-emerald-neon focus:outline-none font-sans resize-y"
                             />
                           </div>
                         )}
@@ -717,14 +735,14 @@ D) Farad/meter
                     value={pastedAnswerKey}
                     onChange={(e) => setPastedAnswerKey(e.target.value)}
                     placeholder="Enter or paste answer keys here (e.g. '1. A, 2. Lenz law explains...', or solution sheet text)..."
-                    className="w-full h-28 rounded-2xl border border-emerald-border/20 bg-[#07120f] p-4 text-xs md:text-sm text-white focus:border-emerald-neon focus:outline-none font-sans"
+                    className="w-full h-28 rounded-2xl border border-white/10 bg-[#07120f] p-4 text-xs md:text-sm text-white focus:border-emerald-neon focus:outline-none font-sans"
                   />
                 </div>
 
                 <button
                   onClick={handleEvaluateCustomMockTest}
                   disabled={isEvaluating || !pastedAnswerKey.trim()}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-neon text-sm font-black text-emerald-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer active:scale-95 transition-transform"
                 >
                   {isEvaluating ? (
                     <>
@@ -743,24 +761,24 @@ D) Farad/meter
 
             {/* Display Parsed / Checked Result */}
             {evaluationResult && (
-              <div className="rounded-3xl border border-emerald-border/40 bg-[#0c1c18] p-6 shadow-premium space-y-6 animate-in zoom-in-95">
+              <div className="rounded-3xl border border-white/20 bg-[#0c1c18] p-6 shadow-float space-y-6 animate-in zoom-in-95">
                 <div className="flex items-center justify-between border-b border-white/5 pb-3">
                   <div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-neon/15 px-2.5 py-0.5 text-xs font-black text-emerald-neon uppercase tracking-wider">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-600/10 px-2.5 py-0.5 text-xs font-black text-blue-400 uppercase tracking-wider">
                       📈 Accurate Grading Report
                     </span>
                     <h4 className="text-lg font-bold text-white mt-1">Careful Check Completed</h4>
                   </div>
                   <button
                     onClick={handleResetCustomMock}
-                    className="inline-flex h-8 items-center gap-1 rounded-xl bg-white/5 px-3 text-xs font-extrabold text-white border border-white/10 hover:bg-white/10"
+                    className="inline-flex h-8 items-center gap-1 rounded-xl bg-white/5 px-3 text-xs font-extrabold text-white border border-white/10 hover:bg-white/10 active:scale-95 transition-transform"
                   >
                     Start New Mock
                   </button>
                 </div>
 
                 {/* Score Card */}
-                <div className="rounded-2xl bg-emerald-neon/10 border border-emerald-neon/20 p-5 flex items-center justify-between gap-4">
+                <div className="rounded-2xl bg-blue-600/10 border border-emerald-neon/20 p-5 flex items-center justify-between gap-4">
                   <div className="space-y-1">
                     <p className="text-xs text-[#91ab9d] uppercase font-black tracking-wider">Total Evaluated Score</p>
                     <h3 className="text-4xl font-black font-display text-white">
@@ -770,7 +788,7 @@ D) Farad/meter
                   <div className="text-right space-y-1">
                     <p className="text-xs text-[#91ab9d] uppercase">Result Status</p>
                     <span className={`inline-flex items-center justify-center rounded-lg px-2.5 py-1 text-xs font-black uppercase ${
-                      evaluationResult.overallScore >= 70 ? "bg-emerald-neon/20 text-emerald-neon" : "bg-red-500/20 text-red-400"
+                      evaluationResult.overallScore >= 70 ? "bg-blue-600/20 text-blue-400" : "bg-red-500/20 text-red-400"
                     }`}>
                       {evaluationResult.overallScore >= 70 ? "Pass" : "Need Practice"}
                     </span>
@@ -785,7 +803,7 @@ D) Farad/meter
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-black text-[#91ab9d] uppercase">Question {index + 1}</span>
                           <span className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-black uppercase ${
-                            res.isCorrect ? "bg-emerald-neon/15 text-emerald-neon" : "bg-red-500/15 text-red-400"
+                            res.isCorrect ? "bg-blue-600/10 text-blue-400" : "bg-red-500/15 text-red-400"
                           }`}>
                             {res.isCorrect ? "Correct" : "Incorrect"}
                           </span>
@@ -796,13 +814,13 @@ D) Farad/meter
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                           <div className="p-3 rounded-xl bg-white/5 text-xs space-y-1">
                             <span className="text-[#91ab9d]/80 uppercase block font-black text-[9px]">Your Answer</span>
-                            <span className={res.isCorrect ? "text-emerald-neon font-bold" : "text-red-400 font-bold"}>
+                            <span className={res.isCorrect ? "text-blue-400 font-bold" : "text-red-400 font-bold"}>
                               {res.userAnswer || "No Response"}
                             </span>
                           </div>
                           <div className="p-3 rounded-xl bg-white/5 text-xs space-y-1">
                             <span className="text-[#91ab9d]/80 uppercase block font-black text-[9px]">Correct Solution Key</span>
-                            <span className="text-emerald-neon font-bold">{res.correctAnswer}</span>
+                            <span className="text-blue-400 font-bold">{res.correctAnswer}</span>
                           </div>
                         </div>
 
@@ -822,7 +840,7 @@ D) Farad/meter
             )}
 
             {!parsedQuestions.length && !isLoading && (
-              <div className="rounded-3xl border border-dashed border-emerald-border/20 p-16 text-center space-y-3">
+              <div className="rounded-3xl border border-dashed border-white/10 p-16 text-center space-y-3">
                 <FileText className="h-10 w-10 text-amber-400/60 mx-auto" />
                 <p className="text-base font-bold text-white">Custom workbook is empty</p>
                 <p className="text-xs text-[#91ab9d] max-w-sm mx-auto">
@@ -845,7 +863,7 @@ D) Farad/meter
         {/* --- DYNAMIC CARRYOVER WRONG ANSWERS REVIEW PANEL --- */}
         {/* "also the wrong answer automatically display at the end of next mock test" */}
         {customMockMistakes.length > 0 && (
-          <div className="rounded-3xl border border-red-500/30 bg-red-950/10 p-6 space-y-4 shadow-premium animate-in fade-in zoom-in-95">
+          <div className="rounded-3xl border border-red-500/30 bg-red-950/10 p-6 space-y-4 shadow-float animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between border-b border-red-500/20 pb-3">
               <div className="flex items-center gap-2">
                 <AlertCircle className="h-5 w-5 text-red-400 shrink-0" />
@@ -860,7 +878,7 @@ D) Farad/meter
               </div>
               <button
                 onClick={onClearCustomMockMistakes}
-                className="text-xs text-red-400 hover:text-red-300 font-extrabold flex items-center gap-1 border border-red-500/20 bg-red-500/5 px-2.5 py-1 rounded-xl transition-colors cursor-pointer"
+                className="text-xs text-red-400 hover:text-red-300 font-extrabold flex items-center gap-1 border border-red-500/20 bg-red-500/5 px-2.5 py-1 rounded-xl transition-colors cursor-pointer active:scale-95 transition-transform"
               >
                 Clear Mistakes Log
               </button>
@@ -890,7 +908,7 @@ D) Farad/meter
                       <div className="grid grid-cols-2 gap-2 text-[11px] text-[#91ab9d] pl-2">
                         {mistake.options.map((opt, oIdx) => (
                           <div key={oIdx} className="flex items-center gap-1">
-                            <span className="font-bold text-emerald-neon">{String.fromCharCode(65 + oIdx)}.</span>
+                            <span className="font-bold text-blue-400">{String.fromCharCode(65 + oIdx)}.</span>
                             <span>{opt}</span>
                           </div>
                         ))}
@@ -912,7 +930,7 @@ D) Farad/meter
 
       {/* Right side: Mock History Log */}
       <div className="lg:col-span-4 space-y-6">
-        <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+        <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
           <div className="flex items-center justify-between border-b border-white/5 pb-2">
             <div>
               <h3 className="text-xl font-bold font-display text-white">Recent Checks</h3>
@@ -921,7 +939,7 @@ D) Farad/meter
             {testHistory.length > 0 && (
               <button
                 onClick={onClearHistory}
-                className="text-xs text-[#91ab9d] hover:text-red-400 font-extrabold cursor-pointer"
+                className="text-xs text-[#91ab9d] hover:text-red-400 font-extrabold cursor-pointer active:scale-95 transition-transform"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -936,11 +954,11 @@ D) Farad/meter
               return (
                 <div
                   key={item.id}
-                  className="rounded-2xl border border-emerald-border/10 bg-white/5 p-3 flex items-center gap-3 justify-between"
+                  className="rounded-2xl border border-white/5 bg-white/5 p-3 flex items-center gap-3 justify-between"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className={`h-8 w-8 rounded-lg flex items-center justify-center font-black text-xs ${
-                      isPassed ? "bg-emerald-neon/10 text-emerald-neon" : "bg-red-500/10 text-red-400"
+                      isPassed ? "bg-blue-600/10 text-blue-400" : "bg-red-500/10 text-red-400"
                     }`}>
                       {subObj?.code || "Q"}
                     </div>
@@ -955,7 +973,7 @@ D) Farad/meter
                   </div>
 
                   <span className={`inline-flex shrink-0 items-center justify-center rounded-lg h-7 px-2 text-xs font-black uppercase ${
-                    isPassed ? "bg-emerald-neon/15 text-emerald-neon" : "bg-red-500/15 text-red-400"
+                    isPassed ? "bg-blue-600/10 text-blue-400" : "bg-red-500/15 text-red-400"
                   }`}>
                     {item.score}%
                   </span>

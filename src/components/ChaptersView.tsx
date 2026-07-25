@@ -33,7 +33,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
       
       {/* Left column: Choose Subject */}
       <div className="lg:col-span-4 space-y-4">
-        <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+        <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
           <div>
             <h3 className="text-xl font-bold font-display text-white">Choose Subject</h3>
             <p className="text-xs text-[#91ab9d]">Select a syllabus category to track</p>
@@ -51,12 +51,12 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
                   onClick={() => onChangeSubject(sub.id)}
                   className={`w-full rounded-2xl border p-4 text-left transition-all flex items-center gap-4 cursor-pointer ${
                     isActive
-                      ? "border-emerald-neon bg-emerald-neon/10 shadow-sm"
-                      : "border-emerald-border/20 bg-white/5 hover:bg-white/10"
+                      ? "border-emerald-neon bg-blue-600/10 shadow-sm"
+                      : "border-white/10 bg-white/5 hover:bg-white/10"
                   }`}
                 >
                   <div className={`h-11 w-11 rounded-xl flex items-center justify-center font-black font-display text-base ${
-                    isActive ? "bg-emerald-neon text-emerald-950" : "bg-emerald-neon/15 text-emerald-neon"
+                    isActive ? "bg-blue-500 text-blue-950" : "bg-blue-600/10 text-blue-400"
                   }`}>
                     {sub.code}
                   </div>
@@ -65,7 +65,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
                       <span className="font-bold text-white truncate text-sm">
                         {sub.name}
                       </span>
-                      <span className="text-xs font-extrabold text-emerald-neon">
+                      <span className="text-xs font-extrabold text-blue-400">
                         {percent}%
                       </span>
                     </div>
@@ -82,10 +82,10 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
 
       {/* Right column: Track Subject Chapters */}
       <div className="lg:col-span-8 space-y-6">
-        <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+        <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/5 pb-4">
             <div>
-              <span className="text-xs font-black uppercase text-emerald-neon tracking-widest">
+              <span className="text-xs font-black uppercase text-blue-400 tracking-widest">
                 Syllabus Tracker
               </span>
               <h3 className="text-2xl font-black font-display text-white mt-0.5">
@@ -100,7 +100,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
               <button
                 onClick={() => onResetSubjectProgress(currentSub.id)}
                 title="Reset Subject Progress"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-border/20 bg-white/5 text-[#91ab9d] hover:bg-red-500/10 hover:text-red-400 transition-colors"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-[#91ab9d] hover:bg-red-500/10 hover:text-red-400 transition-colors"
               >
                 <RefreshCw className="h-4 w-4" />
               </button>
@@ -117,8 +117,8 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
                   key={chapter}
                   className={`group rounded-2xl border p-4 flex items-center justify-between gap-4 transition-all cursor-pointer ${
                     isChecked
-                      ? "border-emerald-neon/30 bg-emerald-neon/5"
-                      : "border-emerald-border/10 bg-white/5 hover:bg-white/10"
+                      ? "border-blue-500/30 bg-blue-500/5"
+                      : "border-white/5 bg-white/5 hover:bg-white/10"
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -126,11 +126,11 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
                       type="checkbox"
                       checked={isChecked}
                       onChange={() => onToggleChapter(currentSub.id, chapter)}
-                      className="h-5 w-5 rounded border-emerald-border/40 bg-white/5 accent-emerald-neon text-emerald-950 focus:ring-0 cursor-pointer"
+                      className="h-5 w-5 rounded border-white/20 bg-white/5 accent-emerald-neon text-blue-950 focus:ring-0 cursor-pointer"
                     />
                     <div>
                       <span className={`font-bold text-sm md:text-base block ${
-                        isChecked ? "text-emerald-neon line-through opacity-80" : "text-white"
+                        isChecked ? "text-blue-400 line-through opacity-80" : "text-white"
                       }`}>
                         {chapter}
                       </span>
@@ -142,7 +142,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
 
                   <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider ${
                     isChecked
-                      ? "bg-emerald-neon/15 text-emerald-neon"
+                      ? "bg-blue-600/10 text-blue-400"
                       : "bg-white/5 text-[#91ab9d]"
                   }`}>
                     <BookOpen className="h-3 w-3" />

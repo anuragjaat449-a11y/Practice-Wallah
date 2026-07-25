@@ -110,7 +110,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
   };
 
   const handleDeleteNote = () => {
-    if (window.confirm("Are you sure you want to detach notes for this chapter? All generated cheat sheets, flashcards, and formulas will also be removed.")) {
+    {
       const emptyNote: ChapterNote = {
         subjectId: selectedSub,
         chapterName: selectedCh,
@@ -306,9 +306,9 @@ export const NotesView: React.FC<NotesViewProps> = ({
       <div className="lg:col-span-4 space-y-4">
         
         {/* Subject Selectors */}
-        <div className="rounded-2xl border border-emerald-border/40 bg-emerald-deep/60 p-4 shadow-premium backdrop-blur-md space-y-3">
+        <div className="rounded-2xl border border-white/20 bg-slate-900/60 p-4 shadow-float backdrop-blur-md space-y-3">
           <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
-            <Layers className="h-4 w-4 text-emerald-neon" /> Subjects
+            <Layers className="h-4 w-4 text-blue-400" /> Subjects
           </h3>
           <div className="grid grid-cols-1 gap-1">
             {subjects.map((sub) => {
@@ -319,7 +319,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                   onClick={() => handleSubjectChange(sub.id)}
                   className={`w-full h-11 rounded-xl flex items-center justify-between px-3 text-sm font-bold transition-all cursor-pointer ${
                     isActive
-                      ? "bg-emerald-neon/15 text-emerald-neon border border-emerald-neon/30"
+                      ? "bg-blue-600/10 text-blue-400 border border-blue-500/30"
                       : "text-[#91ab9d] hover:bg-white/5 border border-transparent"
                   }`}
                 >
@@ -337,9 +337,9 @@ export const NotesView: React.FC<NotesViewProps> = ({
         </div>
 
         {/* Chapters List */}
-        <div className="rounded-2xl border border-emerald-border/40 bg-emerald-deep/60 p-4 shadow-premium backdrop-blur-md space-y-3 max-h-[450px] overflow-y-auto">
+        <div className="rounded-2xl border border-white/20 bg-slate-900/60 p-4 shadow-float backdrop-blur-md space-y-3 max-h-[450px] overflow-y-auto">
           <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-emerald-neon" /> Chapters list
+            <BookOpen className="h-4 w-4 text-blue-400" /> Chapters list
           </h3>
           <div className="space-y-1">
             {currentChapters.map((ch) => {
@@ -351,13 +351,13 @@ export const NotesView: React.FC<NotesViewProps> = ({
                   onClick={() => setSelectedCh(ch)}
                   className={`w-full text-left p-3 rounded-xl transition-all border text-xs font-semibold flex items-center justify-between cursor-pointer ${
                     isSelected
-                      ? "bg-emerald-neon/10 border-emerald-neon/40 text-white font-black"
+                      ? "bg-blue-600/10 border-emerald-neon/40 text-white font-black"
                       : "bg-[#07120f]/50 border-white/5 text-[#91ab9d] hover:bg-white/5"
                   }`}
                 >
                   <span className="truncate pr-2">{ch}</span>
                   {hasNotesAttached ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] text-emerald-neon bg-emerald-neon/10 px-2 py-0.5 rounded-full border border-emerald-neon/20 shrink-0 font-bold">
+                    <span className="inline-flex items-center gap-1 text-[10px] text-blue-400 bg-blue-600/10 px-2 py-0.5 rounded-full border border-emerald-neon/20 shrink-0 font-bold">
                       <CheckCircle2 className="h-3 w-3" /> Attached
                     </span>
                   ) : (
@@ -376,9 +376,9 @@ export const NotesView: React.FC<NotesViewProps> = ({
       <div className="lg:col-span-8 space-y-6">
         
         {/* Selected Chapter Header banner */}
-        <div className="rounded-2xl border border-emerald-border/30 bg-[#0c1c18] p-5 shadow-premium flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-white/10/30 bg-[#0c1c18] p-5 shadow-float flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-emerald-neon tracking-wider bg-emerald-neon/10 px-2 py-0.5 rounded-md border border-emerald-neon/10 mb-1.5">
+            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-blue-400 tracking-wider bg-blue-600/10 px-2 py-0.5 rounded-md border border-emerald-neon/10 mb-1.5">
               {subjects.find((s) => s.id === selectedSub)?.name}
             </span>
             <h2 className="text-xl font-extrabold font-display text-white tracking-tight leading-snug">
@@ -394,7 +394,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
               href={currentNote.sharedNotesLink.startsWith("http") ? currentNote.sharedNotesLink : `https://${currentNote.sharedNotesLink}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-neon/15 text-emerald-neon border border-emerald-neon/30 px-4 text-xs font-black uppercase hover:bg-emerald-neon/25 transition-all shrink-0 cursor-pointer"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-600/10 text-blue-400 border border-blue-500/30 px-4 text-xs font-black uppercase hover:bg-blue-500/25 transition-all shrink-0 cursor-pointer"
             >
               <ExternalLink className="h-4 w-4" />
               Open Shared Notes
@@ -414,8 +414,8 @@ export const NotesView: React.FC<NotesViewProps> = ({
               onDrop={handleDrop}
               className={`rounded-3xl border-2 border-dashed p-8 text-center transition-all ${
                 dragActive 
-                  ? "border-emerald-neon bg-emerald-neon/15" 
-                  : "border-emerald-border/30 bg-emerald-deep/40 hover:border-emerald-border/60"
+                  ? "border-emerald-neon bg-blue-600/10" 
+                  : "border-white/10/30 bg-slate-900/40 hover:border-white/10/60"
               }`}
             >
               <FileText className="h-10 w-10 text-[#91ab9d] mx-auto mb-4 opacity-70" />
@@ -427,12 +427,12 @@ export const NotesView: React.FC<NotesViewProps> = ({
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <button
                   onClick={handleAutoFillSampleNotes}
-                  className="h-10 px-4 rounded-xl border border-emerald-neon/40 bg-emerald-neon/10 text-emerald-neon text-xs font-black uppercase hover:bg-emerald-neon/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="h-10 px-4 rounded-xl border border-emerald-neon/40 bg-blue-600/10 text-blue-400 text-xs font-black uppercase hover:bg-blue-600/20 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
                 >
                   <Sparkles className="h-4 w-4" /> Fill Sample Notes
                 </button>
 
-                <label className="h-10 px-4 rounded-xl border border-emerald-border/30 bg-white/5 text-white text-xs font-black uppercase hover:bg-white/10 transition-all flex items-center gap-1.5 cursor-pointer">
+                <label className="h-10 px-4 rounded-xl border border-white/10/30 bg-white/5 text-white text-xs font-black uppercase hover:bg-white/10 transition-all flex items-center gap-1.5 cursor-pointer">
                   <Upload className="h-4 w-4" /> Upload .txt Notes File
                   <input 
                     type="file" 
@@ -445,10 +445,10 @@ export const NotesView: React.FC<NotesViewProps> = ({
             </div>
 
             {/* Manual Write text area */}
-            <div className="rounded-2xl border border-emerald-border/40 bg-emerald-deep/60 p-5 space-y-4">
+            <div className="rounded-2xl border border-white/20 bg-slate-900/60 p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-2">
-                  <Plus className="h-4 w-4 text-emerald-neon" /> Paste Notes Link & Text
+                  <Plus className="h-4 w-4 text-blue-400" /> Paste Notes Link & Text
                 </h4>
                 {isEditingNote && (
                   <button
@@ -472,7 +472,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                       value={noteLinkInput}
                       onChange={(e) => setNoteLinkInput(e.target.value)}
                       placeholder="https://keep.google.com/... or shared Google Doc link"
-                      className="w-full h-11 pl-10 pr-4 rounded-xl border border-emerald-border/20 bg-[#07120f] text-sm text-white focus:border-emerald-neon focus:outline-none placeholder-white/20 font-sans"
+                      className="w-full h-11 pl-10 pr-4 rounded-xl border border-white/10 bg-[#07120f] text-sm text-white focus:border-emerald-neon focus:outline-none placeholder-white/20 font-sans"
                     />
                   </div>
                 </div>
@@ -485,7 +485,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                     value={noteInput}
                     onChange={(e) => setNoteInput(e.target.value)}
                     placeholder="Type or paste your chapter formulas, definitions, textbook points, or study scratchpad notes here. Minimum recommended: 50 words..."
-                    className="w-full min-h-[180px] p-3.5 rounded-xl border border-emerald-border/20 bg-[#07120f] text-sm text-white focus:border-emerald-neon focus:outline-none placeholder-white/20 font-sans leading-relaxed"
+                    className="w-full min-h-[180px] p-3.5 rounded-xl border border-white/10 bg-[#07120f] text-sm text-white focus:border-emerald-neon focus:outline-none placeholder-white/20 font-sans leading-relaxed"
                   />
                 </div>
               </div>
@@ -494,7 +494,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                 <button
                   onClick={handleSaveManualNote}
                   disabled={!noteInput.trim()}
-                  className="h-10 px-5 rounded-xl bg-emerald-neon text-emerald-950 text-xs font-black uppercase shadow-neon flex items-center gap-1.5 disabled:opacity-45 cursor-pointer"
+                  className="h-10 px-5 rounded-xl bg-blue-500 text-blue-950 text-xs font-black uppercase shadow-neon flex items-center gap-1.5 disabled:opacity-45 cursor-pointer active:scale-95 transition-transform"
                 >
                   <Save className="h-4 w-4" /> Save Attached Notes
                 </button>
@@ -508,10 +508,10 @@ export const NotesView: React.FC<NotesViewProps> = ({
           <div className="space-y-6">
             
             {/* Note Display Container */}
-            <div className="rounded-2xl border border-emerald-border/40 bg-emerald-deep/60 overflow-hidden">
-              <div className="border-b border-emerald-border/20 bg-white/5 px-5 py-3 flex items-center justify-between">
+            <div className="rounded-2xl border border-white/20 bg-slate-900/60 overflow-hidden">
+              <div className="border-b border-white/10 bg-white/5 px-5 py-3 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-bold text-white">
-                  <FileText className="h-4 w-4 text-emerald-neon" />
+                  <FileText className="h-4 w-4 text-blue-400" />
                   <span>Attached Study Notes</span>
                   {currentNote.sharedNotesLink && (
                     <span className="text-[10px] text-amber-300 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20 font-bold font-mono ml-2 flex items-center gap-1">
@@ -529,7 +529,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                   </button>
                   <button
                     onClick={handleDeleteNote}
-                    className="text-xs text-rose-400 hover:text-rose-300 px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20"
+                    className="text-xs text-rose-400 hover:text-rose-300 px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 active:scale-95 transition-transform"
                   >
                     Detach
                   </button>
@@ -542,10 +542,10 @@ export const NotesView: React.FC<NotesViewProps> = ({
             </div>
 
             {/* INTEGRATED NOTE-DRIVEN AI ENGINE VIEW */}
-            <div className="rounded-2xl border border-emerald-border/40 bg-emerald-deep/60 p-5 space-y-5 shadow-premium">
+            <div className="rounded-2xl border border-white/20 bg-slate-900/60 p-5 space-y-5 shadow-float">
               
               <div className="border-b border-white/5 pb-3">
-                <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase text-emerald-neon tracking-widest bg-emerald-neon/15 px-2 py-0.5 rounded mb-2 border border-emerald-neon/20">
+                <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase text-blue-400 tracking-widest bg-blue-600/10 px-2 py-0.5 rounded mb-2 border border-emerald-neon/20">
                   ⚡ AI Notes Companion
                 </span>
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -568,7 +568,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                         }}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           activeAITab === tab.id
-                            ? "bg-emerald-neon text-emerald-950 shadow-neon"
+                            ? "bg-blue-500 text-blue-950 shadow-neon"
                             : "text-[#91ab9d] hover:text-white"
                         }`}
                       >
@@ -614,7 +614,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                       </div>
                       <button
                         onClick={generateCheatSheet}
-                        className="h-9 px-4 rounded-xl bg-emerald-neon text-emerald-950 text-xs font-black uppercase shadow-neon inline-flex items-center gap-1 cursor-pointer"
+                        className="h-9 px-4 rounded-xl bg-blue-500 text-blue-950 text-xs font-black uppercase shadow-neon inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-transform"
                       >
                         <Sparkles className="h-4 w-4" /> Synthesize Cheat Sheet
                       </button>
@@ -641,7 +641,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                       </div>
                       <button
                         onClick={generateFormulas}
-                        className="h-9 px-4 rounded-xl bg-emerald-neon text-emerald-950 text-xs font-black uppercase shadow-neon inline-flex items-center gap-1 cursor-pointer"
+                        className="h-9 px-4 rounded-xl bg-blue-500 text-blue-950 text-xs font-black uppercase shadow-neon inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-transform"
                       >
                         <Sparkles className="h-4 w-4" /> Extract Formulas
                       </button>
@@ -655,15 +655,15 @@ export const NotesView: React.FC<NotesViewProps> = ({
                         {currentNote.formulaVault.map((formula, idx) => (
                           <div 
                             key={idx} 
-                            className="rounded-xl border border-emerald-border/20 bg-[#07120f]/60 p-3.5 flex items-center justify-between gap-3 text-xs text-white"
+                            className="rounded-xl border border-white/10 bg-[#07120f]/60 p-3.5 flex items-center justify-between gap-3 text-xs text-white"
                           >
                             <span className="font-mono leading-relaxed truncate">{formula}</span>
                             <button
                               onClick={() => {
                                 navigator.clipboard.writeText(formula);
-                                alert("Copied formula to clipboard!");
+                                console.log("Copied formula to clipboard!");
                               }}
-                              className="text-emerald-neon hover:text-white p-1.5 rounded hover:bg-white/5 shrink-0"
+                              className="text-blue-400 hover:text-white p-1.5 rounded hover:bg-white/5 shrink-0"
                               title="Copy formula"
                             >
                               <Clipboard className="h-3.5 w-3.5" />
@@ -690,7 +690,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                       </div>
                       <button
                         onClick={generateFlashcards}
-                        className="h-9 px-4 rounded-xl bg-emerald-neon text-emerald-950 text-xs font-black uppercase shadow-neon inline-flex items-center gap-1 cursor-pointer"
+                        className="h-9 px-4 rounded-xl bg-blue-500 text-blue-950 text-xs font-black uppercase shadow-neon inline-flex items-center gap-1 cursor-pointer active:scale-95 transition-transform"
                       >
                         <Sparkles className="h-4 w-4" /> Create Flashcards
                       </button>
@@ -699,7 +699,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                     <div className="space-y-4">
                       <div className="flex items-center justify-between text-xs text-[#91ab9d]">
                         <span>Flashcard {currentFCIndex + 1} of {currentNote.flashcards.length}</span>
-                        <span className="font-semibold text-emerald-neon font-mono">
+                        <span className="font-semibold text-blue-400 font-mono">
                           {currentNote.flashcards.filter(c => c.known).length} / {currentNote.flashcards.length} Mastered
                         </span>
                       </div>
@@ -707,12 +707,12 @@ export const NotesView: React.FC<NotesViewProps> = ({
                       {/* Flashcard Active Widget */}
                       <div 
                         onClick={() => setFcFlipped(!fcFlipped)}
-                        className="h-44 w-full rounded-2xl border border-emerald-border/30 bg-[#07120f]/80 p-6 flex flex-col justify-between items-center text-center cursor-pointer select-none transition-all duration-300 relative overflow-hidden group shadow-lg"
+                        className="h-44 w-full rounded-2xl border border-white/10/30 bg-[#07120f]/80 p-6 flex flex-col justify-between items-center text-center cursor-pointer select-none transition-all duration-300 relative overflow-hidden group shadow-lg"
                       >
                         {/* Background subtle shine */}
                         <div className="absolute inset-0 bg-gradient-to-br from-white/0 via-white/5 to-white/0 opacity-0 group-hover:opacity-100 transition-opacity" />
 
-                        <span className="text-[9px] uppercase font-bold tracking-widest text-emerald-neon bg-emerald-neon/10 px-2 py-0.5 rounded border border-emerald-neon/20">
+                        <span className="text-[9px] uppercase font-bold tracking-widest text-blue-400 bg-blue-600/10 px-2 py-0.5 rounded border border-emerald-neon/20">
                           {fcFlipped ? "Back (Solution)" : "Front (Recall)"}
                         </span>
 
@@ -734,7 +734,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
                           onClick={() => handleToggleKnownFlashcard(currentFCIndex)}
                           className={`h-9 px-4 rounded-xl border text-xs font-black uppercase transition-all flex items-center gap-1.5 cursor-pointer ${
                             currentNote.flashcards[currentFCIndex].known
-                              ? "bg-emerald-neon/15 text-emerald-neon border-emerald-neon/30"
+                              ? "bg-blue-600/10 text-blue-400 border-blue-500/30"
                               : "border-white/10 text-[#91ab9d] hover:bg-white/5"
                           }`}
                         >

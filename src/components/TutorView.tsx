@@ -61,7 +61,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      alert("Speech recognition is not supported in this browser. Please type your query!");
+      console.log("Speech recognition is not supported in this browser. Please type your query!");
       return;
     }
 
@@ -97,12 +97,12 @@ export const TutorView: React.FC<TutorViewProps> = ({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       
       {/* Left side: Scrollable Chat Box */}
-      <div className="lg:col-span-8 flex flex-col h-[580px] rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 shadow-premium backdrop-blur-md overflow-hidden">
+      <div className="lg:col-span-8 flex flex-col h-[580px] rounded-3xl border border-white/20 bg-slate-900/60 shadow-float backdrop-blur-md overflow-hidden">
         
         {/* Chat header with Model selection */}
-        <div className="p-4 border-b border-white/5 bg-emerald-deep/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="p-4 border-b border-white/5 bg-slate-900/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Bot className="h-6 w-6 text-emerald-neon animate-pulse" />
+            <Bot className="h-6 w-6 text-blue-400 animate-pulse" />
             <div>
               <h3 className="font-bold font-display text-white text-base">PW AI Tutor</h3>
               <p className="text-xs text-[#91ab9d]">
@@ -123,7 +123,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
                 onClick={() => setModelMode(m.id)}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer ${
                   modelMode === m.id
-                    ? "bg-emerald-neon text-emerald-950 font-black shadow-sm"
+                    ? "bg-blue-500 text-blue-950 font-black shadow-sm"
                     : "text-white/60 hover:text-white"
                 }`}
               >
@@ -144,8 +144,8 @@ export const TutorView: React.FC<TutorViewProps> = ({
               >
                 <div className={`rounded-2xl p-4 border text-sm leading-relaxed ${
                   isMe
-                    ? "bg-emerald-neon border-emerald-neon text-emerald-950 font-medium rounded-tr-none shadow-sm"
-                    : "bg-white/5 border-emerald-border/10 text-white rounded-tl-none"
+                    ? "bg-blue-500 border-emerald-neon text-blue-950 font-medium rounded-tr-none shadow-sm"
+                    : "bg-white/5 border-white/5 text-white rounded-tl-none"
                 }`}>
                   <p className="whitespace-pre-line">{msg.text}</p>
                 </div>
@@ -158,10 +158,10 @@ export const TutorView: React.FC<TutorViewProps> = ({
 
           {isLoading && (
             <div className="flex flex-col mr-auto items-start max-w-[80%] animate-pulse">
-              <div className="rounded-2xl p-4 border border-emerald-border/10 bg-white/5 text-sm flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-emerald-neon animate-bounce" style={{ animationDelay: "0ms" }}></span>
-                <span className="h-2 w-2 rounded-full bg-emerald-neon animate-bounce" style={{ animationDelay: "150ms" }}></span>
-                <span className="h-2 w-2 rounded-full bg-emerald-neon animate-bounce" style={{ animationDelay: "300ms" }}></span>
+              <div className="rounded-2xl p-4 border border-white/5 bg-white/5 text-sm flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-blue-500 animate-bounce" style={{ animationDelay: "0ms" }}></span>
+                <span className="h-2 w-2 rounded-full bg-blue-500 animate-bounce" style={{ animationDelay: "150ms" }}></span>
+                <span className="h-2 w-2 rounded-full bg-blue-500 animate-bounce" style={{ animationDelay: "300ms" }}></span>
                 <span className="text-xs text-[#91ab9d] font-bold">PW Tutor is thinking...</span>
               </div>
             </div>
@@ -171,20 +171,20 @@ export const TutorView: React.FC<TutorViewProps> = ({
         </div>
 
         {/* Input Form footer */}
-        <form onSubmit={handleSend} className="p-3 border-t border-white/5 bg-emerald-deep/80 flex gap-2">
+        <form onSubmit={handleSend} className="p-3 border-t border-white/5 bg-slate-900/80 flex gap-2">
           <input
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Ask a doubt: explain a topic, write formulas, solve equations..."
-            className="flex-1 h-11 rounded-xl border border-emerald-border/20 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none placeholder-white/30"
+            className="flex-1 h-11 rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none placeholder-white/30"
             disabled={isLoading}
             required
           />
           <button
             type="button"
             onClick={handleVoiceInput}
-            className={`h-11 w-11 rounded-xl border border-emerald-border/20 flex items-center justify-center transition-all ${
+            className={`h-11 w-11 rounded-xl border border-white/10 flex items-center justify-center transition-all ${
               isRecording
                 ? "bg-red-500/20 text-red-400 border-red-500 animate-pulse"
                 : "bg-white/5 text-white hover:bg-white/10"
@@ -196,7 +196,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
           <button
             type="submit"
             disabled={isLoading || !inputText.trim()}
-            className="h-11 px-4 rounded-xl bg-emerald-neon text-emerald-950 font-black shadow-neon disabled:opacity-40 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="h-11 px-4 rounded-xl bg-blue-500 text-blue-950 font-black shadow-neon disabled:opacity-40 flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
           >
             <Send className="h-4 w-4" /> Ask
           </button>
@@ -205,7 +205,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
 
       {/* Right side: Quickprompts doubts launcher */}
       <div className="lg:col-span-4 space-y-6">
-        <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+        <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
           <div>
             <h3 className="text-xl font-bold font-display text-white">Quick Doubt Prompts</h3>
             <p className="text-xs text-[#91ab9d]">Tap any card to query the PW Tutor instantly</p>
@@ -217,13 +217,13 @@ export const TutorView: React.FC<TutorViewProps> = ({
                 key={i}
                 disabled={isLoading}
                 onClick={() => handlePromptClick(promptText)}
-                className="w-full rounded-2xl border border-emerald-border/10 bg-white/5 p-4 text-left hover:bg-white/10 hover:border-emerald-neon/20 transition-all flex items-start gap-3 group cursor-pointer disabled:opacity-50"
+                className="w-full rounded-2xl border border-white/5 bg-white/5 p-4 text-left hover:bg-white/10 hover:border-emerald-neon/20 transition-all flex items-start gap-3 group cursor-pointer disabled:opacity-50"
               >
-                <div className="h-8 w-8 rounded-lg bg-emerald-neon/10 border border-emerald-neon/15 flex items-center justify-center font-black text-emerald-neon text-xs shrink-0 mt-0.5">
+                <div className="h-8 w-8 rounded-lg bg-blue-600/10 border border-emerald-neon/15 flex items-center justify-center font-black text-blue-400 text-xs shrink-0 mt-0.5">
                   AI
                 </div>
                 <div>
-                  <h4 className="font-bold text-white text-sm leading-tight group-hover:text-emerald-neon transition-colors">
+                  <h4 className="font-bold text-white text-sm leading-tight group-hover:text-blue-400 transition-colors">
                     {promptText}
                   </h4>
                   <span className="text-[10px] text-[#91ab9d] uppercase font-black tracking-widest mt-1.5 block">
@@ -235,7 +235,7 @@ export const TutorView: React.FC<TutorViewProps> = ({
           </div>
 
           {/* Model selection tips */}
-          <div className="rounded-2xl border border-emerald-border/10 bg-white/5 p-4 text-xs leading-relaxed text-[#91ab9d] space-y-2">
+          <div className="rounded-2xl border border-white/5 bg-white/5 p-4 text-xs leading-relaxed text-[#91ab9d] space-y-2">
             <p className="font-bold text-white">Model Selection Tip:</p>
             <ul className="list-disc pl-4 space-y-1">
               <li><strong>Low-Latency:</strong> Fast response, uses <code>gemini-3.1-flash-lite</code>.</li>

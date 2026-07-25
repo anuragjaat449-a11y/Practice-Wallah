@@ -29,19 +29,19 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       
       {/* 3 Core analytic cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-emerald-border/20 bg-emerald-deep/40 p-5 space-y-2">
+        <div className="rounded-2xl border border-white/10 bg-slate-900/40 p-5 space-y-2">
           <div className="flex justify-between items-center">
             <p className="text-xs font-bold text-[#91ab9d] uppercase">Syllabus Completion</p>
-            <BookOpen className="h-5 w-5 text-emerald-neon" />
+            <BookOpen className="h-5 w-5 text-blue-400" />
           </div>
           <h3 className="text-3xl font-black font-display text-white">{overallChaptersPercent}%</h3>
           <p className="text-xs text-[#91ab9d]">{completedChapters} of {totalChapters} chapters ticked off</p>
           <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden mt-1">
-            <div className="h-full bg-emerald-neon rounded-full" style={{ width: `${overallChaptersPercent}%` }} />
+            <div className="h-full bg-blue-500 rounded-full" style={{ width: `${overallChaptersPercent}%` }} />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-emerald-border/20 bg-emerald-deep/40 p-5 space-y-2">
+        <div className="rounded-2xl border border-white/10 bg-slate-900/40 p-5 space-y-2">
           <div className="flex justify-between items-center">
             <p className="text-xs font-bold text-[#91ab9d] uppercase">Mock quiz accuracy</p>
             <Award className="h-5 w-5 text-yellow-400" />
@@ -57,7 +57,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Left side: Custom SVG horizontal bar chart */}
-        <div className="lg:col-span-7 rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+        <div className="lg:col-span-7 rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
           <div>
             <h3 className="text-xl font-bold font-display text-white">Completion Chart</h3>
             <p className="text-xs text-[#91ab9d]">Visual comparative breakdown of completion percentages</p>
@@ -82,7 +82,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] uppercase font-black tracking-widest text-[#91ab9d]/70 w-12 text-right">Syllabus</span>
                       <div className="h-2 flex-1 bg-white/5 rounded-full overflow-hidden">
-                        <div className="h-full bg-emerald-neon rounded-full" style={{ width: `${chPercent}%` }} />
+                        <div className="h-full bg-blue-500 rounded-full" style={{ width: `${chPercent}%` }} />
                       </div>
                     </div>
                   </div>
@@ -93,9 +93,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         </div>
 
         {/* Right side: Mock quiz metrics */}
-        <div className="lg:col-span-5 rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+        <div className="lg:col-span-5 rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
           <div className="flex items-center gap-2 border-b border-white/5 pb-3">
-            <BarChart2 className="h-5 w-5 text-emerald-neon" />
+            <BarChart2 className="h-5 w-5 text-blue-400" />
             <div>
               <h3 className="text-xl font-bold font-display text-white">Mock test stats</h3>
               <p className="text-xs text-[#91ab9d]">Syllabus-wise mock score records</p>
@@ -110,9 +110,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               const accuracy = total ? Math.round((passes / total) * 100) : 0;
 
               return (
-                <div key={sub.id} className="flex items-center justify-between gap-4 p-3 rounded-2xl border border-emerald-border/10 bg-white/5">
+                <div key={sub.id} className="flex items-center justify-between gap-4 p-3 rounded-2xl border border-white/5 bg-white/5">
                   <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-lg bg-emerald-neon/10 border border-emerald-neon/20 flex items-center justify-center font-black text-emerald-neon text-xs">
+                    <div className="h-8 w-8 rounded-lg bg-blue-600/10 border border-emerald-neon/20 flex items-center justify-center font-black text-blue-400 text-xs">
                       {sub.code}
                     </div>
                     <div>
@@ -122,7 +122,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                   </div>
 
                   <div className="text-right">
-                    <span className="inline-flex items-center rounded-lg bg-emerald-neon/10 border border-emerald-neon/20 h-7 px-2.5 text-xs font-black text-emerald-neon">
+                    <span className="inline-flex items-center rounded-lg bg-blue-600/10 border border-emerald-neon/20 h-7 px-2.5 text-xs font-black text-blue-400">
                       {accuracy}% Accuracy
                     </span>
                   </div>

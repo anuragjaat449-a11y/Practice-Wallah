@@ -76,7 +76,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
       setActiveQuestion(data);
     } catch (err) {
       console.error(err);
-      alert("Failed to load subjective question. Please try again!");
+      console.log("Failed to load subjective question. Please try again!");
     } finally {
       setIsLoading(false);
     }
@@ -110,7 +110,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
       setEvaluation(data);
     } catch (err) {
       console.error(err);
-      alert("Failed to evaluate answer. Please try again!");
+      console.log("Failed to evaluate answer. Please try again!");
     } finally {
       setIsGrading(false);
     }
@@ -130,7 +130,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
       <div className="lg:col-span-7 space-y-6">
         
         {/* Setup Card */}
-        <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+        <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/15 px-3 py-1 text-xs font-black text-blue-400 uppercase tracking-wider">
               📝 Subjective Answer Practice
@@ -149,7 +149,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
               <select
                 value={selectedSub}
                 onChange={(e) => handleSubjectChange(e.target.value)}
-                className="h-11 w-full rounded-xl border border-emerald-border/20 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
+                className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
               >
                 {subjects.map((sub) => (
                   <option key={sub.id} value={sub.id}>
@@ -164,7 +164,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
               <select
                 value={selectedCh}
                 onChange={(e) => setSelectedCh(e.target.value)}
-                className="h-11 w-full rounded-xl border border-emerald-border/20 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
+                className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
               >
                 {currentChapters.map((ch) => (
                   <option key={ch} value={ch}>
@@ -178,7 +178,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
           <button
             onClick={handleGenerateQuestion}
             disabled={isLoading || isGrading || !selectedCh}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-neon text-sm font-black text-emerald-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 cursor-pointer"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 cursor-pointer active:scale-95 transition-transform"
           >
             <Sparkles className="h-5 w-5" />
             {isLoading ? "Curating descriptive question..." : "Generate Subjective Question"}
@@ -187,7 +187,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
 
         {/* Loading Spinner */}
         {isLoading && (
-          <div className="rounded-3xl border border-emerald-border/30 bg-white/5 p-12 text-center flex flex-col items-center justify-center space-y-4">
+          <div className="rounded-3xl border border-white/10/30 bg-white/5 p-12 text-center flex flex-col items-center justify-center space-y-4">
             <div className="animate-spin h-10 w-10 border-2 border-emerald-neon border-t-transparent rounded-full" />
             <div className="space-y-1 max-w-sm">
               <p className="text-base font-bold text-white">Gemini Board Evaluator is formulating a challenge...</p>
@@ -200,7 +200,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
 
         {/* Active Question Desk */}
         {activeQuestion && (
-          <form onSubmit={handleEvaluateAnswer} className="rounded-3xl border border-emerald-border/40 bg-[#0c1c18] p-6 shadow-premium space-y-5">
+          <form onSubmit={handleEvaluateAnswer} className="rounded-3xl border border-white/20 bg-[#0c1c18] p-6 shadow-float space-y-5">
             <div className="flex items-center justify-between border-b border-white/5 pb-3">
               <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-xs font-black text-blue-400 uppercase tracking-wider">
                 {activeQuestion.marks} Marks Subjective Challenge
@@ -222,7 +222,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowGuidelines(!showGuidelines)}
-                className="w-full flex items-center justify-between p-3 text-xs font-black text-emerald-neon uppercase tracking-wider hover:bg-white/5 transition-colors"
+                className="w-full flex items-center justify-between p-3 text-xs font-black text-blue-400 uppercase tracking-wider hover:bg-white/5 transition-colors"
               >
                 <span className="flex items-center gap-1.5">
                   <FileText className="h-4 w-4" />
@@ -235,7 +235,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
                 <div className="p-4 border-t border-white/5 bg-black/20 text-xs md:text-sm text-[#91ab9d] space-y-3 leading-relaxed">
                   <p><strong>Examiner Guidelines:</strong> {activeQuestion.idealGuidelines}</p>
                   <div>
-                    <strong className="block text-[10px] uppercase font-extrabold text-emerald-neon tracking-wider mb-1">Key keywords expected:</strong>
+                    <strong className="block text-[10px] uppercase font-extrabold text-blue-400 tracking-wider mb-1">Key keywords expected:</strong>
                     <div className="flex flex-wrap gap-1.5">
                       {activeQuestion.keyExpectedKeywords.map((kw, i) => (
                         <span key={i} className="rounded-md bg-white/5 border border-white/10 px-2 py-0.5 text-xs text-white">
@@ -256,7 +256,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
               </div>
               
               {/* Ruled Paper Visual Effect */}
-              <div className="relative rounded-2xl border border-emerald-border/20 overflow-hidden bg-[#faf8f5] text-emerald-950 p-6 shadow-inner">
+              <div className="relative rounded-2xl border border-white/10 overflow-hidden bg-[#faf8f5] text-blue-950 p-6 shadow-inner">
                 {/* Visual Ruled paper margins */}
                 <div className="absolute top-0 bottom-0 left-12 w-0.5 bg-red-400/40" />
                 
@@ -278,7 +278,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
             <button
               type="submit"
               disabled={isGrading || !studentAnswer.trim()}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-neon text-sm font-black text-emerald-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 cursor-pointer"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 cursor-pointer active:scale-95 transition-transform"
             >
               <Trophy className="h-5 w-5 animate-bounce" />
               {isGrading ? "Grading draft with Board Criteria..." : "Submit Answer for Board Grading"}
@@ -288,8 +288,8 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
 
         {/* Placeholder */}
         {!activeQuestion && !isLoading && (
-          <div className="rounded-3xl border border-dashed border-emerald-border/20 p-16 text-center space-y-3">
-            <BookOpen className="h-10 w-10 text-emerald-neon/60 mx-auto" />
+          <div className="rounded-3xl border border-dashed border-white/10 p-16 text-center space-y-3">
+            <BookOpen className="h-10 w-10 text-blue-400/60 mx-auto" />
             <p className="text-base font-bold text-white">Subjective Practice Desk is Empty</p>
             <p className="text-xs text-[#91ab9d] max-w-sm mx-auto">
               Select a chapter and click generate to populate a 3/5 mark Board question. Type your response in our digital ruled answer sheet!
@@ -304,7 +304,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
         
         {/* Grading Loader */}
         {isGrading && (
-          <div className="rounded-3xl border border-emerald-border/30 bg-white/5 p-12 text-center flex flex-col items-center justify-center space-y-4">
+          <div className="rounded-3xl border border-white/10/30 bg-white/5 p-12 text-center flex flex-col items-center justify-center space-y-4">
             <div className="animate-spin h-8 w-8 border-2 border-emerald-neon border-t-transparent rounded-full" />
             <p className="text-sm font-bold text-white">Strict Board Examiner reviewing response...</p>
             <p className="text-xs text-[#91ab9d]">
@@ -315,14 +315,14 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
 
         {/* AI Evaluator Result Sheet */}
         {evaluation && activeQuestion && (
-          <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-5 animate-[pop_0.24s_ease_both]">
+          <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-5 animate-[pop_0.24s_ease_both]">
             
             <div className="border-b border-white/5 pb-3 text-center space-y-1">
               <span className="text-[10px] font-black uppercase text-[#91ab9d] tracking-widest block">Rigorous Evaluator Marksheet</span>
               <h3 className="text-xl font-bold font-display text-white">Marks Awarded</h3>
               
               <div className="inline-flex items-baseline gap-1 bg-white/5 px-4 py-2 rounded-2xl border border-white/10 mt-1">
-                <span className="text-3xl font-black text-emerald-neon font-display">{evaluation.score}</span>
+                <span className="text-3xl font-black text-blue-400 font-display">{evaluation.score}</span>
                 <span className="text-xs text-[#91ab9d]">/ {activeQuestion.marks}</span>
               </div>
             </div>
@@ -330,7 +330,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
             {/* Score progress indicator */}
             <div className="h-2 w-full bg-white/5 rounded-full overflow-hidden">
               <div
-                className="h-full bg-emerald-neon rounded-full"
+                className="h-full bg-blue-500 rounded-full"
                 style={{ width: `${(evaluation.score / activeQuestion.marks) * 100}%` }}
               />
             </div>
@@ -350,7 +350,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-emerald-neon font-bold flex items-center gap-1">
+                <p className="text-xs text-blue-400 font-bold flex items-center gap-1">
                   <CheckCircle2 className="h-4 w-4" /> Perfect alignment! No key terms were missed.
                 </p>
               )}
@@ -358,8 +358,8 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
 
             {/* Strengths and Tips */}
             <div className="space-y-3 text-xs md:text-sm leading-relaxed border-t border-white/5 pt-3">
-              <div className="bg-emerald-neon/5 p-3 rounded-xl border border-emerald-neon/10">
-                <span className="text-[10px] uppercase font-extrabold text-emerald-neon tracking-wider block mb-1">Response Strengths</span>
+              <div className="bg-blue-500/5 p-3 rounded-xl border border-emerald-neon/10">
+                <span className="text-[10px] uppercase font-extrabold text-blue-400 tracking-wider block mb-1">Response Strengths</span>
                 <p className="text-[#91ab9d]">{evaluation.strengths}</p>
               </div>
 
@@ -371,7 +371,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
 
             {/* Flawless Model Answer */}
             <div className="border-t border-white/5 pt-3 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-black uppercase text-emerald-neon">
+              <div className="flex items-center gap-1.5 text-xs font-black uppercase text-blue-400">
                 <Star className="h-4 w-4" /> Topper's Model Answer
               </div>
               <div className="rounded-xl border border-white/5 bg-black/40 p-4 font-sans text-xs md:text-sm text-white space-y-2 max-h-[220px] overflow-auto leading-relaxed whitespace-pre-wrap select-text">
@@ -384,7 +384,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
                   type="button"
                   onClick={() => handleSaveModelFormula(`Key concept: ${activeQuestion.question.slice(0, 40)}...`)}
                   disabled={savedToVault}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-border/30 bg-emerald-neon/5 px-3 text-[11px] font-black uppercase text-emerald-neon hover:bg-emerald-neon/10 transition-colors"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10/30 bg-blue-500/5 px-3 text-[11px] font-black uppercase text-blue-400 hover:bg-blue-600/10 transition-colors"
                 >
                   <Save className="h-3.5 w-3.5" />
                   {savedToVault ? "Saved in Formula Vault" : "Log question details in Vault"}
@@ -397,7 +397,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
 
         {/* Prompt tips card if no evaluation is active */}
         {!evaluation && !isGrading && (
-          <div className="rounded-3xl border border-emerald-border/20 bg-emerald-deep/40 p-6 space-y-4 text-xs md:text-sm text-[#91ab9d] leading-relaxed">
+          <div className="rounded-3xl border border-white/10 bg-slate-900/40 p-6 space-y-4 text-xs md:text-sm text-[#91ab9d] leading-relaxed">
             <h4 className="text-white font-bold text-sm">Subjective Scoring Secrets:</h4>
             <ul className="list-disc pl-4 space-y-2">
               <li><strong>Keyword alignment:</strong> Board paper evaluators scan answers quickly looking for precise technical jargon or key phrases. Failing to include these words will reduce your score, even if your explanation is long!</li>

@@ -26,7 +26,7 @@ export function ResultsView({ testHistory, subjects, onClearHistory }: ResultsVi
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="col-span-1 md:col-span-3 rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md">
+        <div className="col-span-1 md:col-span-3 rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div>
               <h2 className="text-2xl font-black font-display text-white">Results Store</h2>
@@ -38,10 +38,10 @@ export function ResultsView({ testHistory, subjects, onClearHistory }: ResultsVi
                 <p className="text-xs text-[#91ab9d] font-bold">Total Tests</p>
                 <p className="text-3xl font-black text-white">{testHistory.length}</p>
               </div>
-              <div className="w-px h-10 bg-emerald-border/20"></div>
+              <div className="w-px h-10 bg-white/10"></div>
               <div className="text-right">
                 <p className="text-xs text-[#91ab9d] font-bold">Avg Score</p>
-                <p className={`text-3xl font-black ${averageScore >= 70 ? 'text-emerald-neon' : 'text-red-400'}`}>
+                <p className={`text-3xl font-black ${averageScore >= 70 ? 'text-blue-400' : 'text-red-400'}`}>
                   {averageScore}%
                 </p>
               </div>
@@ -49,7 +49,7 @@ export function ResultsView({ testHistory, subjects, onClearHistory }: ResultsVi
           </div>
         </div>
 
-        <div className="col-span-1 md:col-span-3 rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-6">
+        <div className="col-span-1 md:col-span-3 rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-6">
           <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
             <div className="flex flex-1 w-full relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#91ab9d]" />
@@ -58,7 +58,7 @@ export function ResultsView({ testHistory, subjects, onClearHistory }: ResultsVi
                 placeholder="Search chapters or topics..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full h-10 pl-10 pr-4 rounded-xl border border-emerald-border/20 bg-emerald-dark/50 text-sm text-white placeholder-[#91ab9d] focus:outline-none focus:border-emerald-neon/50"
+                className="w-full h-10 pl-10 pr-4 rounded-xl border border-white/10 bg-slate-800/50 text-sm text-white placeholder-[#91ab9d] focus:outline-none focus:border-emerald-neon/50"
               />
             </div>
             
@@ -68,7 +68,7 @@ export function ResultsView({ testHistory, subjects, onClearHistory }: ResultsVi
                 <select
                   value={filterSubject}
                   onChange={(e) => setFilterSubject(e.target.value)}
-                  className="w-full h-10 pl-10 pr-4 appearance-none rounded-xl border border-emerald-border/20 bg-emerald-dark/50 text-sm text-white font-bold focus:outline-none focus:border-emerald-neon/50 cursor-pointer"
+                  className="w-full h-10 pl-10 pr-4 appearance-none rounded-xl border border-white/10 bg-slate-800/50 text-sm text-white font-bold focus:outline-none focus:border-emerald-neon/50 cursor-pointer"
                 >
                   <option value="all">All Subjects</option>
                   {subjects.map((s) => (
@@ -80,7 +80,7 @@ export function ResultsView({ testHistory, subjects, onClearHistory }: ResultsVi
               {testHistory.length > 0 && (
                 <button
                   onClick={onClearHistory}
-                  className="h-10 px-4 rounded-xl border border-red-500/20 bg-red-500/10 text-xs font-black text-red-400 hover:bg-red-500/20 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="h-10 px-4 rounded-xl border border-red-500/20 bg-red-500/10 text-xs font-black text-red-400 hover:bg-red-500/20 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-95 transition-transform"
                 >
                   <Trash2 className="w-4 h-4" /> Clear All
                 </button>
@@ -91,14 +91,14 @@ export function ResultsView({ testHistory, subjects, onClearHistory }: ResultsVi
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-emerald-border/20 text-xs text-[#91ab9d] font-bold uppercase tracking-wider">
+                <tr className="border-b border-white/10 text-xs text-[#91ab9d] font-bold uppercase tracking-wider">
                   <th className="pb-3 pl-2">Subject</th>
                   <th className="pb-3">Topic / Chapter</th>
                   <th className="pb-3">Score</th>
                   <th className="pb-3 text-right pr-2">Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-border/10">
+              <tbody className="divide-y divide-white/5">
                 {filteredHistory.length > 0 ? (
                   filteredHistory.map((record) => {
                     const subObj = subjects.find(s => s.id === record.subject);
@@ -107,7 +107,7 @@ export function ResultsView({ testHistory, subjects, onClearHistory }: ResultsVi
                       <tr key={record.id} className="hover:bg-white/5 transition-colors group">
                         <td className="py-4 pl-2">
                           <div className="flex items-center gap-2">
-                            <span className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs bg-emerald-dark border border-emerald-border/20 text-white shadow-sm">
+                            <span className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs bg-slate-800 border border-white/10 text-white shadow-sm">
                               {subObj?.code || "Q"}
                             </span>
                             <span className="font-bold text-white text-sm">{subObj?.name || record.subject}</span>
@@ -123,7 +123,7 @@ export function ResultsView({ testHistory, subjects, onClearHistory }: ResultsVi
                         </td>
                         <td className="py-4">
                           <span className={`inline-flex items-center justify-center rounded-lg h-7 px-3 text-xs font-black uppercase ${
-                            isPassed ? "bg-emerald-neon/15 text-emerald-neon" : "bg-red-500/15 text-red-400"
+                            isPassed ? "bg-blue-600/10 text-blue-400" : "bg-red-500/15 text-red-400"
                           }`}>
                             {record.score}%
                           </span>

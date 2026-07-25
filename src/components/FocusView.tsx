@@ -30,9 +30,9 @@ export const FocusView: React.FC<FocusViewProps> = ({
       
       {/* Left side: Beautiful Focus Circle interface */}
       <div className="lg:col-span-7 space-y-6">
-        <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md text-center space-y-6">
+        <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md text-center space-y-6">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-neon/15 px-3 py-1 text-xs font-black text-emerald-neon uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-600/10 px-3 py-1 text-xs font-black text-blue-400 uppercase tracking-wider">
               ⏲️ Active Recall Focus Block
             </span>
             <h3 className="text-2xl font-black font-display text-white mt-1">
@@ -44,7 +44,7 @@ export const FocusView: React.FC<FocusViewProps> = ({
           </div>
 
           {/* Interactive CSS progress ring */}
-          <div className="relative mx-auto flex h-[280px] w-[280px] items-center justify-center rounded-full bg-emerald-deep shadow-premium border border-white/5">
+          <div className="relative mx-auto flex h-[280px] w-[280px] items-center justify-center rounded-full bg-slate-900 shadow-float border border-white/5">
             {/* SVG Ring Background */}
             <svg className="absolute inset-0 h-full w-full -rotate-90">
               <circle
@@ -76,7 +76,7 @@ export const FocusView: React.FC<FocusViewProps> = ({
               <h2 className="text-6xl font-black font-display tracking-tight text-white">
                 {formatTime(focus.left)}
               </h2>
-              <p className="text-xs text-emerald-neon/80 font-bold">
+              <p className="text-xs text-blue-400/80 font-bold">
                 {percent}% Completed
               </p>
             </div>
@@ -89,7 +89,7 @@ export const FocusView: React.FC<FocusViewProps> = ({
               className={`flex-1 h-12 rounded-xl flex items-center justify-center gap-2 font-black text-sm transition-transform cursor-pointer ${
                 isActive
                   ? "bg-amber-500 text-amber-950 shadow-sm hover:scale-[1.02]"
-                  : "bg-emerald-neon text-emerald-950 shadow-neon hover:scale-[1.02]"
+                  : "bg-blue-500 text-blue-950 shadow-neon hover:scale-[1.02]"
               }`}
             >
               {isActive ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -97,7 +97,7 @@ export const FocusView: React.FC<FocusViewProps> = ({
             </button>
             <button
               onClick={onResetTimer}
-              className="h-12 w-12 rounded-xl border border-emerald-border/20 bg-white/5 flex items-center justify-center text-white hover:bg-white/10 hover:border-emerald-neon/30 transition-all cursor-pointer"
+              className="h-12 w-12 rounded-xl border border-white/10 bg-white/5 flex items-center justify-center text-white hover:bg-white/10 hover:border-blue-500/30 transition-all cursor-pointer active:scale-95 transition-transform"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -119,7 +119,7 @@ export const FocusView: React.FC<FocusViewProps> = ({
                   onClick={() => onSelectPreset(p.sec)}
                   className={`rounded-xl px-3 h-9 text-xs font-bold transition-all border disabled:opacity-50 ${
                     focus.total === p.sec
-                      ? "bg-emerald-neon/15 text-emerald-neon border-emerald-neon/30"
+                      ? "bg-blue-600/10 text-blue-400 border-blue-500/30"
                       : "bg-white/5 text-[#91ab9d] border-white/5 hover:bg-white/10"
                   }`}
                 >
@@ -133,19 +133,19 @@ export const FocusView: React.FC<FocusViewProps> = ({
 
       {/* Right side: Session analytics & Tips */}
       <div className="lg:col-span-5 space-y-6">
-        <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+        <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
           <div>
             <h3 className="text-xl font-bold font-display text-white">Focus Progress</h3>
             <p className="text-xs text-[#91ab9d]">Syllabus-prep logged stats</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-emerald-border/15 bg-white/5 p-4 text-center space-y-1">
-              <Award className="h-6 w-6 text-emerald-neon mx-auto mb-1" />
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center space-y-1">
+              <Award className="h-6 w-6 text-blue-400 mx-auto mb-1" />
               <p className="text-2xl font-black font-display text-white">{focus.sessions}</p>
               <p className="text-[11px] text-[#91ab9d] uppercase font-extrabold tracking-wider">Completed Sessions</p>
             </div>
-            <div className="rounded-2xl border border-emerald-border/15 bg-white/5 p-4 text-center space-y-1">
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-4 text-center space-y-1">
               <Clock className="h-6 w-6 text-blue-400 mx-auto mb-1" />
               <p className="text-2xl font-black font-display text-white">
                 {Math.round((focus.sessions * focus.total) / 60)}
@@ -155,8 +155,8 @@ export const FocusView: React.FC<FocusViewProps> = ({
           </div>
 
           {/* Premium study tip box */}
-          <div className="rounded-2xl border border-emerald-neon/10 bg-emerald-neon/5 p-4 flex gap-3">
-            <Flame className="h-5 w-5 text-emerald-neon shrink-0 mt-0.5" />
+          <div className="rounded-2xl border border-emerald-neon/10 bg-blue-500/5 p-4 flex gap-3">
+            <Flame className="h-5 w-5 text-blue-400 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <h4 className="font-bold text-white text-sm">Pomodoro recall rule</h4>
               <p className="text-xs text-[#91ab9d] leading-relaxed">

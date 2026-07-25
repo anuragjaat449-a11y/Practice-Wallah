@@ -1,29 +1,31 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=DM+Sans:wght@400;500;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
-
 @theme {
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
   
-  --color-emerald-neon: #25d366;
-  --color-emerald-deep: #07120f;
-  --color-emerald-panel: rgba(13, 31, 27, 0.85);
-  --color-emerald-border: rgba(183, 255, 214, 0.15);
+  --color-brand-primary: #f8fafc;
+  --color-brand-secondary: #94a3b8;
+  --color-brand-accent: #3b82f6;
+
+  --color-surface-base: #020617;
+  --color-surface-panel: #0f172a;
+  --color-surface-elevated: #1e293b;
   
-  --shadow-premium: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-  --shadow-neon: 0 0 20px rgba(37, 211, 102, 0.15);
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.15);
+  
+  --shadow-float: 0 30px 60px -15px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255,255,255,0.05);
+  --shadow-glow: 0 0 40px rgba(59, 130, 246, 0.15);
 }
 
 body {
-  background-color: #07120f;
-  background-image: 
-    radial-gradient(circle at 10% 20%, rgba(37, 211, 102, 0.12) 0%, transparent 40%),
-    radial-gradient(circle at 90% 10%, rgba(85, 166, 255, 0.1) 0%, transparent 40%),
-    radial-gradient(circle at 50% 80%, rgba(255, 209, 102, 0.08) 0%, transparent 40%),
-    linear-gradient(135deg, #050d0a 0%, #071511 50%, #020705 100%);
-  background-attachment: fixed;
-  color: #ecfff5;
+  background-color: var(--color-surface-base);
+  color: var(--color-brand-primary);
   font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 body::before {
@@ -31,26 +33,30 @@ body::before {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: 0.15;
-  background-image:
-    linear-gradient(rgba(236, 255, 245, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(236, 255, 245, 0.06) 1px, transparent 1px);
-  background-size: 32px 32px;
-  mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+  background: 
+    radial-gradient(circle at 15% 30%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+    radial-gradient(circle at 85% 70%, rgba(139, 92, 246, 0.05) 0%, transparent 50%);
+  z-index: -1;
 }
 
-/* Custom scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(13, 31, 27, 0.3);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(183, 255, 214, 0.2);
-  border-radius: 999px;
+  background: var(--color-surface-elevated);
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(37, 211, 102, 0.4);
+  background: var(--color-brand-secondary);
+}
+
+/* Base interactive transitions */
+button, input, select, textarea {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 200ms;
 }

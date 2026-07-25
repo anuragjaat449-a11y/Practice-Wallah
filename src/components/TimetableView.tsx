@@ -48,7 +48,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
         
         {/* Left column: Add customized study block */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+          <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
             <div>
               <h3 className="text-xl font-bold font-display text-white">Add Study Block</h3>
               <p className="text-xs text-[#91ab9d]">Inject a customized block for today</p>
@@ -60,7 +60,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                 <select
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-emerald-border/20 bg-white/5 px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
                 >
                   {subjects.map((sub) => (
                     <option key={sub.id} value={sub.id} className="bg-[#0b1b17] text-white">
@@ -78,7 +78,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                   placeholder="e.g. NCERT Exemplar back exercises, Derivation check"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-emerald-border/20 bg-white/5 px-3 text-sm text-white focus:border-emerald-neon focus:outline-none placeholder-white/30"
+                  className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-white focus:border-emerald-neon focus:outline-none placeholder-white/30"
                   required
                 />
               </div>
@@ -90,13 +90,13 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                   placeholder="e.g. 05:00 PM - 07:00 PM, 2 Hours"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-emerald-border/20 bg-white/5 px-3 text-sm text-white focus:border-emerald-neon focus:outline-none placeholder-white/30"
+                  className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm text-white focus:border-emerald-neon focus:outline-none placeholder-white/30"
                 />
               </div>
 
               <button
                 type="submit"
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-neon text-sm font-black text-emerald-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform cursor-pointer"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform cursor-pointer active:scale-95 transition-transform"
               >
                 <PlusCircle className="h-5 w-5" />
                 Add Daily Block
@@ -107,7 +107,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
 
         {/* Right column: Today's detailed tasks */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+          <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
             <div>
               <h3 className="text-xl font-bold font-display text-white">Today's Agenda</h3>
               <p className="text-xs text-[#91ab9d]">Mark done as soon as you finish to lock in streaks</p>
@@ -120,7 +120,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                 const badgeName = subjectObj ? subjectObj.name : "Focus Block";
 
                 const statusColor = {
-                  Done: "border-emerald-neon/30 bg-emerald-neon/5 text-emerald-neon",
+                  Done: "border-blue-500/30 bg-blue-500/5 text-blue-400",
                   Partial: "border-yellow-500/30 bg-yellow-500/5 text-yellow-400",
                   Missed: "border-red-500/30 bg-red-500/5 text-red-400",
                   Pending: "border-white/10 bg-white/5 text-white/70"
@@ -152,7 +152,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
                           onClick={() => onTaskStatusChange(i, task.status === status ? "Pending" : status)}
                           className={`rounded-xl px-3 py-1.5 text-xs font-black transition-all border ${
                             task.status === status
-                              ? "bg-emerald-neon text-emerald-950 border-emerald-neon shadow-sm"
+                              ? "bg-blue-500 text-blue-950 border-emerald-neon shadow-sm"
                               : "bg-white/5 text-white/70 hover:bg-white/10 border-white/10"
                           }`}
                         >
@@ -165,7 +165,7 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
               })}
 
               {tasks.length === 0 && (
-                <div className="text-center py-8 border border-dashed border-emerald-border/20 rounded-2xl">
+                <div className="text-center py-8 border border-dashed border-white/10 rounded-2xl">
                   <p className="text-sm text-[#91ab9d]">No study blocks created for today yet.</p>
                 </div>
               )}
@@ -176,9 +176,9 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
       </div>
 
       {/* Weekly roadmap / schedule template */}
-      <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md">
+      <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md">
         <div className="flex items-center gap-2 mb-4">
-          <Calendar className="h-6 w-6 text-emerald-neon" />
+          <Calendar className="h-6 w-6 text-blue-400" />
           <div>
             <h3 className="text-xl font-bold font-display text-white">Recommended Weekly Plan</h3>
             <p className="text-xs text-[#91ab9d]">Academic planning schedule designed for board students</p>
@@ -189,16 +189,16 @@ export const TimetableView: React.FC<TimetableViewProps> = ({
           {weeklyRhythms.map((r) => (
             <div
               key={r.day}
-              className="rounded-2xl border border-emerald-border/10 bg-white/5 p-4 space-y-2 flex flex-col justify-between"
+              className="rounded-2xl border border-white/5 bg-white/5 p-4 space-y-2 flex flex-col justify-between"
             >
               <div>
-                <span className="inline-flex items-center rounded-full bg-emerald-neon/15 px-2 py-0.5 text-[10px] font-black text-emerald-neon uppercase tracking-wider">
+                <span className="inline-flex items-center rounded-full bg-blue-600/10 px-2 py-0.5 text-[10px] font-black text-blue-400 uppercase tracking-wider">
                   {r.day}
                 </span>
                 <h4 className="font-bold text-white text-sm mt-2">{r.focus}</h4>
                 <p className="text-xs text-[#91ab9d] leading-relaxed mt-1">{r.desc}</p>
               </div>
-              <div className="flex items-center gap-1 text-[10px] font-black uppercase text-emerald-neon/85 pt-2 border-t border-white/5 mt-2">
+              <div className="flex items-center gap-1 text-[10px] font-black uppercase text-blue-400/85 pt-2 border-t border-white/5 mt-2">
                 <ShieldCheck className="h-3 w-3" /> Recommended
               </div>
             </div>

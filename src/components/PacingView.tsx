@@ -48,10 +48,10 @@ export const PacingView: React.FC = () => {
   ];
 
   return (
-    <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-6">
+    <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-6">
       
       <div className="flex items-center gap-2 border-b border-white/5 pb-4">
-        <Compass className="h-6 w-6 text-emerald-neon animate-spin" style={{ animationDuration: "12s" }} />
+        <Compass className="h-6 w-6 text-blue-400 animate-spin" style={{ animationDuration: "12s" }} />
         <div>
           <h3 className="text-2xl font-black font-display text-white">Monthly Academic Pacing Roadmap</h3>
           <p className="text-sm text-[#91ab9d]">
@@ -64,12 +64,12 @@ export const PacingView: React.FC = () => {
         {months.map((m) => (
           <div
             key={m.month}
-            className="rounded-2xl border border-emerald-border/10 bg-white/5 p-5 space-y-4 hover:border-emerald-neon/20 transition-all duration-300 flex flex-col justify-between"
+            className="rounded-2xl border border-white/5 bg-white/5 p-5 space-y-4 hover:border-emerald-neon/20 transition-all duration-300 flex flex-col justify-between"
           >
             <div className="space-y-3">
               <div className="flex justify-between items-start">
                 <span className="text-2xl font-black font-display text-white">{m.month}</span>
-                <span className="inline-flex items-center rounded-full bg-emerald-neon/15 px-2.5 py-0.5 text-[10px] font-black text-emerald-neon uppercase tracking-wider">
+                <span className="inline-flex items-center rounded-full bg-blue-600/10 px-2.5 py-0.5 text-[10px] font-black text-blue-400 uppercase tracking-wider">
                   {m.badge}
                 </span>
               </div>
@@ -82,7 +82,7 @@ export const PacingView: React.FC = () => {
 
             <div className="pt-3 border-t border-white/5 space-y-2">
               <p className="text-[10px] uppercase font-black tracking-widest text-[#91ab9d]/70 flex items-center gap-1">
-                <Target className="h-3 w-3 text-emerald-neon" /> Chapters to Finish:
+                <Target className="h-3 w-3 text-blue-400" /> Chapters to Finish:
               </p>
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
                 <div className="bg-white/5 p-1.5 rounded-lg">

@@ -66,7 +66,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       stream: Number(classLevel) >= 11 ? stream : "General",
       soundEnabled,
     });
-    alert("Study profile saved successfully.");
+    console.log("Study profile saved successfully.");
   };
 
   // Firebase Email/Password Auth
@@ -81,10 +81,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     try {
       if (authMode === "signin") {
         await signInWithEmailAndPassword(auth, authEmail, authPassword);
-        alert("Welcome back! Synced successfully.");
+        console.log("Welcome back! Synced successfully.");
       } else {
         await createUserWithEmailAndPassword(auth, authEmail, authPassword);
-        alert("Account created! All your study statistics are now synced to the cloud.");
+        console.log("Account created! All your study statistics are now synced to the cloud.");
       }
       setAuthEmail("");
       setAuthPassword("");
@@ -102,7 +102,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setAuthError(null);
     try {
       await signInWithPopup(auth, googleProvider);
-      alert("Authenticated with Google! All study notes and checklists are synced to the cloud.");
+      console.log("Authenticated with Google! All study notes and checklists are synced to the cloud.");
     } catch (err: any) {
       console.error(err);
       setAuthError(err.message || "Google Sign-In failed.");
@@ -112,7 +112,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleSignOut = async () => {
-    if (window.confirm("Are you sure you want to sign out of Cloud sync?")) {
+    {
       await signOut(auth);
     }
   };
@@ -121,9 +121,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     <div className="max-w-2xl mx-auto space-y-6">
       
       {/* Customize study profile */}
-      <form onSubmit={handleProfileSubmit} className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+      <form onSubmit={handleProfileSubmit} className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
         <div className="flex items-center gap-2 border-b border-white/5 pb-2">
-          <Settings className="h-5 w-5 text-emerald-neon animate-spin" style={{ animationDuration: "12s" }} />
+          <Settings className="h-5 w-5 text-blue-400 animate-spin" style={{ animationDuration: "12s" }} />
           <div>
             <h3 className="text-xl font-bold font-display text-white">Study Profile</h3>
             <p className="text-xs text-[#91ab9d]">Adjust syllabus category and preferences</p>
@@ -137,7 +137,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-11 w-full rounded-xl border border-emerald-border/20 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
+              className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
               required
             />
           </div>
@@ -148,7 +148,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <select
                 value={classLevel}
                 onChange={(e) => setClassLevel(e.target.value)}
-                className="h-11 w-full rounded-xl border border-emerald-border/20 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
+                className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
               >
                 {["6", "7", "8", "9", "10", "11", "12"].map((c) => (
                   <option key={c} value={c}>
@@ -163,7 +163,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <select
                 value={board}
                 onChange={(e) => setBoard(e.target.value)}
-                className="h-11 w-full rounded-xl border border-emerald-border/20 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
+                className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
               >
                 {["CBSE", "ICSE", "State Board"].map((b) => (
                   <option key={b} value={b}>
@@ -180,7 +180,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <select
                 value={stream}
                 onChange={(e) => setStream(e.target.value)}
-                className="h-11 w-full rounded-xl border border-emerald-border/20 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
+                className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
               >
                 <option value="PCM">PCM (Physics, Chemistry, Math)</option>
                 <option value="General">General stream</option>
@@ -194,7 +194,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               id="soundToggle"
               checked={soundEnabled}
               onChange={(e) => setSoundEnabled(e.target.checked)}
-              className="h-4 w-4 rounded border-emerald-border/40 bg-[#07120f] text-emerald-neon focus:ring-emerald-neon cursor-pointer"
+              className="h-4 w-4 rounded border-white/20 bg-[#07120f] text-blue-400 focus:ring-emerald-neon cursor-pointer"
             />
             <label htmlFor="soundToggle" className="text-sm font-bold text-white cursor-pointer select-none">
               Enable Focus Timer Sound Effects
@@ -203,7 +203,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <button
             type="submit"
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-neon text-sm font-black text-emerald-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform cursor-pointer"
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform cursor-pointer active:scale-95 transition-transform"
           >
             <Save className="h-5 w-5" />
             Save Study Profile
@@ -212,9 +212,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </form>
 
       {/* CLOUD STORAGE & FIREBASE AUTH BLOCK */}
-      <div className="rounded-3xl border border-emerald-border/40 bg-emerald-deep/60 p-6 shadow-premium backdrop-blur-md space-y-4">
+      <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
         <div className="flex items-center gap-2 border-b border-white/5 pb-2">
-          <Database className="h-5 w-5 text-emerald-neon" />
+          <Database className="h-5 w-5 text-blue-400" />
           <div>
             <h3 className="text-xl font-bold font-display text-white">Firebase Cloud Storage</h3>
             <p className="text-xs text-[#91ab9d]">Durable multi-device database backup</p>
@@ -224,9 +224,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         {user ? (
           /* LOGGED IN VIEW */
           <div className="space-y-4">
-            <div className="rounded-2xl border border-emerald-neon/20 bg-emerald-neon/5 p-4 flex items-center justify-between gap-3">
+            <div className="rounded-2xl border border-emerald-neon/20 bg-blue-500/5 p-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <ShieldCheck className="h-6 w-6 text-emerald-neon shrink-0 animate-pulse" />
+                <ShieldCheck className="h-6 w-6 text-blue-400 shrink-0 animate-pulse" />
                 <div>
                   <span className="text-xs text-[#91ab9d] block">Cloud Backup Sync Active</span>
                   <strong className="text-sm text-white font-mono break-all">{user.email}</strong>
@@ -235,7 +235,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
               <button
                 onClick={handleSignOut}
-                className="h-9 px-3 rounded-lg bg-rose-500/10 text-rose-300 text-xs font-black uppercase border border-rose-500/20 hover:bg-rose-500/25 transition-colors cursor-pointer"
+                className="h-9 px-3 rounded-lg bg-rose-500/10 text-rose-300 text-xs font-black uppercase border border-rose-500/20 hover:bg-rose-500/25 transition-colors cursor-pointer active:scale-95 transition-transform"
               >
                 <LogOut className="h-4 w-4 inline mr-1" /> Sign Out
               </button>
@@ -265,7 +265,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       value={authEmail}
                       onChange={(e) => setAuthEmail(e.target.value)}
                       placeholder="you@domain.com"
-                      className="h-10 w-full rounded-xl border border-emerald-border/20 bg-[#07120f] pl-10 pr-3 text-xs text-white focus:border-emerald-neon focus:outline-none placeholder-white/20"
+                      className="h-10 w-full rounded-xl border border-white/10 bg-[#07120f] pl-10 pr-3 text-xs text-white focus:border-emerald-neon focus:outline-none placeholder-white/20"
                       required
                     />
                   </div>
@@ -282,7 +282,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
                       placeholder="Min 6 characters..."
-                      className="h-10 w-full rounded-xl border border-emerald-border/20 bg-[#07120f] pl-10 pr-3 text-xs text-white focus:border-emerald-neon focus:outline-none placeholder-white/20"
+                      className="h-10 w-full rounded-xl border border-white/10 bg-[#07120f] pl-10 pr-3 text-xs text-white focus:border-emerald-neon focus:outline-none placeholder-white/20"
                       required
                     />
                   </div>
@@ -299,7 +299,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="submit"
                   disabled={authLoading}
-                  className="flex-1 h-10 rounded-xl bg-emerald-neon text-[#040d0a] text-xs font-black uppercase shadow-neon flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                  className="flex-1 h-10 rounded-xl bg-blue-500 text-[#040d0a] text-xs font-black uppercase shadow-neon flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer active:scale-95 transition-transform"
                 >
                   {authLoading ? (
                     <RefreshCw className="h-4 w-4 animate-spin" />
@@ -314,7 +314,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="button"
                   onClick={handleGoogleSignIn}
                   disabled={authLoading}
-                  className="h-10 px-4 rounded-xl border border-[#91ab9d]/30 hover:border-[#91ab9d]/60 bg-white/5 text-white text-xs font-black uppercase flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                  className="h-10 px-4 rounded-xl border border-[#91ab9d]/30 hover:border-[#91ab9d]/60 bg-white/5 text-white text-xs font-black uppercase flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer active:scale-95 transition-transform"
                 >
                   Sign In with Google
                 </button>
@@ -324,7 +324,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setAuthMode(authMode === "signin" ? "signup" : "signin")}
-                  className="text-xs text-emerald-neon hover:underline font-bold"
+                  className="text-xs text-blue-400 hover:underline font-bold"
                 >
                   {authMode === "signin" 
                     ? "Don't have an account? Sign up now" 
@@ -345,13 +345,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
               onClick={onResetApp}
-              className="h-10 rounded-xl border border-red-500/20 bg-red-500/5 text-xs font-black uppercase text-red-400 hover:bg-red-500/10 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              className="h-10 rounded-xl border border-red-500/20 bg-red-500/5 text-xs font-black uppercase text-red-400 hover:bg-red-500/10 transition-colors flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
             >
               <RotateCcw className="h-4 w-4" /> Reset All Progress
             </button>
             <button
               onClick={onRunFirstSetup}
-              className="h-10 rounded-xl border border-emerald-border/20 bg-white/5 text-xs font-black uppercase text-[#91ab9d] hover:bg-white/10 transition-colors cursor-pointer"
+              className="h-10 rounded-xl border border-white/10 bg-white/5 text-xs font-black uppercase text-[#91ab9d] hover:bg-white/10 transition-colors cursor-pointer active:scale-95 transition-transform"
             >
               Re-run Onboarding setup
             </button>
