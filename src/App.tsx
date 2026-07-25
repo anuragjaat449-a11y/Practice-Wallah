@@ -828,7 +828,16 @@ export default function App() {
             </nav>
           </div>
 
-          <div className="pt-4 border-t border-white/5 text-center">
+          <div className="pt-4 border-t border-white/5 text-center flex flex-col gap-2">
+            <a 
+              href="https://www.instagram.com/anurag_singh.indoliya?igsh=MWFjcmJoYzZmN3Iwbw==" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="text-xs text-blue-400 hover:text-blue-300 font-medium flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <span>Developed by</span>
+              <span className="font-bold underline decoration-blue-500/30 underline-offset-2">anurag_singh.indoliya</span>
+            </a>
             <span className="text-[10px] text-[#91ab9d]/60 font-mono block">
               Practice Wallah v1.2 · Local Storage Engine
             </span>
