@@ -24,6 +24,9 @@ const ai = new GoogleGenAI({
 });
 
 async function generateContentWithRetry(params: any, retries = 5) {
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY environment variable is required. Please set it in the AI Studio Settings menu.");
+  }
   for (let i = 0; i < retries; i++) {
     try {
       return await ai.models.generateContent(params);
@@ -330,7 +333,7 @@ function fallbackEvaluateMockTest(questions: any[], answers: any, answerKey: str
 
 
 // Endpoint: AI Chat Support with multi-model capability
-// Models supported: gemini-3.1-flash-lite (fast), gemini-3.5-flash (smart), gemini-3.1-pro-preview (reasoning)
+// Models supported: gemini-3.1-flash-lite (fast), gemini-3.6-flash (smart), gemini-3.1-pro-preview (reasoning)
 app.post("/api/gemini/chat", async (req, res) => {
   try {
     const { messages, model, classLevel, board, stream, currentSubject } = req.body;
@@ -339,7 +342,7 @@ app.post("/api/gemini/chat", async (req, res) => {
       return res.status(400).json({ error: "Invalid messages array." });
     }
 
-    const selectedModel = model || "gemini-3.5-flash";
+    const selectedModel = model || "gemini-3.6-flash";
 
     // System instruction explaining the AI Tutor's role and tone
     const systemInstruction = `You are "PW AI Tutor", a premium, friendly, highly capable, and encouraging academic mentor for Class ${classLevel || "12"} under the ${board || "CBSE"} board.
@@ -380,16 +383,26 @@ Be encouraging, academic, and direct. Avoid generic filler. If they ask for a pl
 // Endpoint: Generate highly customized MCQ quiz questions
 app.post("/api/gemini/quiz", async (req, res) => {
   try {
-    const { classLevel, board, subject, chapter } = req.body;
+    const { classLevel, board, subject, chapter, previousQuestions } = req.body;
 
     const systemInstruction = `You are a curriculum expert and Board Exam question paper designer for Class ${classLevel || "12"} (${board || "CBSE"}).
 Generate 10 highly relevant, concept-checking Previous Year Multiple Choice Questions (MCQs) for the subject "${subject || "Science"}" and the topic/chapter "${chapter || "General Recall"}".
 Each question MUST have exactly 4 distinct and plausible options, the correct answer index (0-3), and a clear academic explanation explaining why the correct option is right and others are wrong.
 The response MUST adhere strictly to the JSON schema specified, providing an array of 10 questions.`;
 
+    let userPrompt = `Generate 10 challenging but fair board-level Previous Year MCQs for Subject: ${subject}, Chapter/Topic: ${chapter}.`;
+    
+    if (previousQuestions && previousQuestions.length > 0) {
+      userPrompt += `\n\nCRITICAL: DO NOT repeat or rephrase any of the following questions that the user has already answered:\n`;
+      previousQuestions.forEach((q: string, i: number) => {
+        userPrompt += `- ${q}\n`;
+      });
+      userPrompt += `Ensure your 10 new questions are completely fresh and cover different concepts within the chapter.`;
+    }
+
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
-      contents: `Generate 10 challenging but fair board-level Previous Year MCQs for Subject: ${subject}, Chapter/Topic: ${chapter}.`,
+      model: "gemini-3.6-flash",
+      contents: userPrompt,
       config: {
         systemInstruction,
         responseMimeType: "application/json",
@@ -456,7 +469,7 @@ Review the student's mistake, explain it beautifully, and provide precise action
 Adhere strictly to the requested JSON schema.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.6-flash",
       contents: prompt,
       config: {
         systemInstruction,
@@ -531,7 +544,7 @@ Provide a structured, weekly rhythm, focus strategies, and specific subject prio
 Generate a structured study roadmap and advice. Adhere strictly to the JSON schema provided.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.6-flash",
       contents: prompt,
       config: {
         systemInstruction,
@@ -595,7 +608,7 @@ Ensure it requires a descriptive or analytical response (with derivations, equat
 The response MUST fit the specified JSON schema strictly.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.6-flash",
       contents: `Generate one realistic 3-mark or 5-mark subjective board exam question with answer guidelines for Class ${classLevel || "12"} ${board || "CBSE"}, Subject: ${subject}, Chapter: ${chapter}.`,
       config: {
         systemInstruction,
@@ -650,7 +663,7 @@ Analyze the student's answer word-for-word. Check if key definitions, relations,
 Fill the JSON schema carefully with constructive remarks.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.6-flash",
       contents: prompt,
       config: {
         systemInstruction,
@@ -695,7 +708,7 @@ Create an incredibly rich, high-yield single-page revision notes "cheat sheet" s
 Adhere strictly to the JSON schema.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.6-flash",
       contents: `Generate revision cheatsheet details for Subject: ${subject}, Chapter/Topic: ${chapter}.`,
       config: {
         systemInstruction,
@@ -761,7 +774,7 @@ Provide step-by-step rigorous derivations, variable charts with standard SI unit
 Return the output strictly matching the requested JSON schema.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.6-flash",
       contents: `Provide complete mathematical derivation details and a high-yield practice numerical for: "${concept}". Topic: ${chapter}, Subject: ${subject}.`,
       config: {
         systemInstruction,
@@ -844,7 +857,7 @@ Provide the official chapter/unit weightage blueprint, highest frequency questio
 Adhere strictly to the requested JSON schema structure.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.6-flash",
       contents: `Provide syllabus board blueprint details for Class ${classLevel || "12"} ${board || "CBSE"}, Subject: ${subject}.`,
       config: {
         systemInstruction,
@@ -924,7 +937,7 @@ ${noteContent}
 Generate a beautiful, comprehensive, exam-focused Markdown cheat sheet summarizing these notes. Include clear sub-headings, list points, and highlight critical equations.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.6-flash",
       contents,
       config: {
         systemInstruction,
@@ -965,7 +978,7 @@ ${noteContent}
 """`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.6-flash",
       contents,
       config: {
         systemInstruction,
@@ -1022,7 +1035,7 @@ ${noteContent}
 """`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.6-flash",
       contents,
       config: {
         systemInstruction,
@@ -1078,7 +1091,7 @@ If it is a subjective, short-answer, or fill-in-the-blanks question without expl
 Return strictly valid JSON matching the schema.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.6-flash",
       contents: `Parse the following question sheet:
 """
 ${questionsText}
@@ -1156,7 +1169,7 @@ ${answerKey}
 """`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.5-flash",
+      model: "gemini-3.6-flash",
       contents,
       config: {
         systemInstruction,

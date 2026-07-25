@@ -35,6 +35,7 @@ import { SettingsView } from "./components/SettingsView";
 import { SubjectiveView } from "./components/SubjectiveView";
 import { NotesView } from "./components/NotesView";
 import { BlueprintView } from "./components/BlueprintView";
+import { ResultsView } from "./components/ResultsView";
 import { auth, db, doc, getDoc, setDoc, signOut } from "./lib/firebase";
 import { onAuthStateChanged, User } from "firebase/auth";
 
@@ -594,6 +595,7 @@ export default function App() {
     { id: "subjective", label: "Descriptive Room", code: "DR" },
     { id: "notes", label: "Study Notes Vault", code: "NV" },
     { id: "blueprint", label: "Syllabus Blueprint", code: "SB" },
+    { id: "results", label: "Results Store", code: "RS" },
     { id: "focus", label: "Focus Timer", code: "FT" },
     { id: "errors", label: "Error Log", code: "EL" },
     { id: "tutor", label: "AI Tutor", code: "AI" },
@@ -912,6 +914,13 @@ export default function App() {
                     subjects={activeSubjects}
                     board={profile.board}
                     classLevel={profile.classLevel}
+                  />
+                ),
+                results: (
+                  <ResultsView
+                    subjects={activeSubjects}
+                    testHistory={testHistory}
+                    onClearHistory={handleClearTestHistory}
                   />
                 ),
                 focus: (

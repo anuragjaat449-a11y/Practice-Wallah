@@ -81,6 +81,12 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     setFeedback(null);
 
     const subName = subjects.find((s) => s.id === selectedSub)?.name || "Science";
+    
+    // Get last 50 questions to avoid repeating them
+    const previousQuestions = testHistory
+      .filter((t) => t.subject === selectedSub && (t.chapter === selectedCh || !selectedCh) && t.questionText)
+      .map((t) => t.questionText)
+      .slice(-50);
 
     try {
       const response = await fetch("/api/gemini/quiz", {
@@ -91,6 +97,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           board: "CBSE",
           subject: subName,
           chapter: selectedCh,
+          previousQuestions,
         }),
       });
 
@@ -152,6 +159,16 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         chapterName: selectedCh,
       });
     }
+
+    // Auto-advance to the next question after a brief delay
+    setTimeout(() => {
+      setCurrentQuestionIndex((prev) => {
+        if (prev < questions.length - 1) {
+          return prev + 1;
+        }
+        return prev; // Stay on the last question if done
+      });
+    }, 2500); // 2.5 second delay so they can read the explanation
   };
 
   // --- Custom Mock Test Handlers ---
