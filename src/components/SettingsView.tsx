@@ -41,6 +41,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [board, setBoard] = useState(profile.board);
   const [stream, setStream] = useState(profile.stream);
   const [soundEnabled, setSoundEnabled] = useState(profile.soundEnabled ?? true);
+  const [theme, setTheme] = useState(profile.theme || "dark");
+
 
   // Auth States
   const [user, setUser] = useState<User | null>(null);
@@ -65,6 +67,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       board,
       stream: Number(classLevel) >= 11 ? stream : "General",
       soundEnabled,
+      theme,
     });
     console.log("Study profile saved successfully.");
   };
@@ -188,6 +191,34 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           )}
 
+          
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-[#91ab9d] uppercase">App Theme</label>
+            <div className="flex gap-4">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="theme"
+                  value="dark"
+                  checked={theme === 'dark'}
+                  onChange={() => setTheme('dark')}
+                  className="text-blue-400"
+                />
+                <span className="text-sm font-bold text-white">Dark Mode</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="theme"
+                  value="light"
+                  checked={theme === 'light'}
+                  onChange={() => setTheme('light')}
+                  className="text-blue-400"
+                />
+                <span className="text-sm font-bold text-white">Light Mode (Classic)</span>
+              </label>
+            </div>
+          </div>
           <div className="flex items-center gap-3 pt-2">
             <input
               type="checkbox"

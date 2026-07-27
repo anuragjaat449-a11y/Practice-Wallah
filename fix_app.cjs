@@ -1,16 +1,14 @@
 const fs = require('fs');
 let code = fs.readFileSync('src/App.tsx', 'utf8');
 
-// Fix the mobile header
 code = code.replace(
-  /<header className="lg:hidden flex items-center justify-between px-4 py-3 bg-\[#020617\]\/90 border-b border-white\/5 sticky top-0 z-40 backdrop-blur-md">/,
-  '<motion.header className="lg:hidden flex items-center justify-between px-4 py-3 bg-[#020617]/90 border-b border-white/5 sticky top-0 z-40 backdrop-blur-md">'
+  '<PracticeView\n                    subjects={activeSubjects}',
+  '<PracticeView\n                    profile={profile}\n                    subjects={activeSubjects}'
 );
 
-// Fix AnimatePresence closing
 code = code.replace(
-  /<\/AnimatePresence>(\s*)<\/TutorView>(\s*)\}\)(\s*)<\/motion\.div>(\s*)<\/AnimatePresence>/,
-  '</TutorView>\n                )\n              }\n            </motion.div>\n          </AnimatePresence>'
+  '<SubjectiveView\n                    subjects={activeSubjects}',
+  '<SubjectiveView\n                    profile={profile}\n                    subjects={activeSubjects}'
 );
 
 fs.writeFileSync('src/App.tsx', code);

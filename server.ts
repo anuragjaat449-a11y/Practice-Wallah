@@ -388,9 +388,9 @@ app.post("/api/gemini/quiz", async (req, res) => {
     const systemInstruction = `You are a curriculum expert and Board Exam question paper designer for Class ${classLevel || "12"} (${board || "CBSE"}).
 Generate 10 highly relevant, concept-checking Previous Year Multiple Choice Questions (MCQs) for the subject "${subject || "Science"}" and the topic/chapter "${chapter || "General Recall"}".
 Each question MUST have exactly 4 distinct and plausible options, the correct answer index (0-3), and a clear academic explanation explaining why the correct option is right and others are wrong.
-The response MUST adhere strictly to the JSON schema specified, providing an array of 10 questions.`;
+The response MUST adhere strictly to the JSON schema specified, providing an array of 10 questions.\n${board === "State Board" ? "CRITICAL: You MUST translate the questions, options, and explanations into Hindi Language." : ""}`;
 
-    let userPrompt = `Generate 10 challenging but fair board-level Previous Year MCQs for Subject: ${subject}, Chapter/Topic: ${chapter}.`;
+    let userPrompt = `Generate 10 challenging but fair board-level Previous Year MCQs for Subject: ${subject}, Chapter/Topic: ${chapter}.${board === "State Board" ? " Generate all content in HINDI." : ""}`;
     
     if (previousQuestions && previousQuestions.length > 0) {
       userPrompt += `\n\nCRITICAL: DO NOT repeat or rephrase any of the following questions that the user has already answered:\n`;
@@ -605,7 +605,7 @@ app.post("/api/gemini/subjective-question", async (req, res) => {
     const systemInstruction = `You are a CBSE and ICSE Senior Board Examiner and question paper curator.
 Generate a challenging, typical 3-mark or 5-mark subjective question for Class ${classLevel || "12"} ${board || "CBSE"} in the subject "${subject || "Science"}", topic "${chapter || "General"}".
 Ensure it requires a descriptive or analytical response (with derivations, equations, or multi-step explanations).
-The response MUST fit the specified JSON schema strictly.`;
+The response MUST fit the specified JSON schema strictly.\n${board === "State Board" ? "CRITICAL: You MUST generate the question statement, keywords, and guidelines entirely in Hindi." : ""}`;
 
     const response = await generateContentWithRetry({
       model: "gemini-3.6-flash",
@@ -648,7 +648,7 @@ The response MUST fit the specified JSON schema strictly.`;
 // Endpoint: Evaluate subjective board answer
 app.post("/api/gemini/evaluate-answer", async (req, res) => {
   try {
-    const { question, studentAnswer, marks, subject, chapter } = req.body;
+    const { question, studentAnswer, marks, subject, chapter, board } = req.body;
 
     const prompt = `Question: "${question}"
 Max Marks: ${marks || 5}
@@ -660,7 +660,7 @@ Review this response against rigorous CBSE/ICSE answer sheets evaluation criteri
 
     const systemInstruction = `You are an strict but constructive CBSE board evaluator.
 Analyze the student's answer word-for-word. Check if key definitions, relations, formulas, or scientific terms are missing.
-Fill the JSON schema carefully with constructive remarks.`;
+Fill the JSON schema carefully with constructive remarks.\n${board === "State Board" ? "CRITICAL: You MUST write all constructive remarks, feedback, improvement tips, and the model topper answer entirely in Hindi." : ""}`;
 
     const response = await generateContentWithRetry({
       model: "gemini-3.6-flash",
@@ -1080,7 +1080,8 @@ ${noteContent}
 // Endpoint: Parse custom mock exam questions text
 app.post("/api/gemini/parse-mock-questions", async (req, res) => {
   try {
-    const { questionsText } = req.body;
+    const { questionsText, board } = req.body;
+    const isStateBoard = board === "State Board";
     if (!questionsText || !questionsText.trim()) {
       return res.status(400).json({ error: "Please enter some questions to parse." });
     }
@@ -1088,7 +1089,7 @@ app.post("/api/gemini/parse-mock-questions", async (req, res) => {
     const systemInstruction = `You are an expert exam layout parser. Your goal is to parse a raw student-supplied question sheet text and convert it into structured questions.
 Identify each question. If a question is multiple-choice with A/B/C/D option labels, extract those option texts into the "options" array (keep exactly those options, stripping letters like 'A)', 'B)' or 'A.'). 
 If it is a subjective, short-answer, or fill-in-the-blanks question without explicit multiple choice choices, leave the "options" array empty [].
-Return strictly valid JSON matching the schema.`;
+Return strictly valid JSON matching the schema.\n${board === "State Board" ? "CRITICAL: Since the board is State Board, you MUST translate all parsed question text and option texts into Hindi. Output everything in Hindi." : ""}`;
 
     const response = await generateContentWithRetry({
       model: "gemini-3.6-flash",
@@ -1144,7 +1145,7 @@ ${questionsText}
 // Endpoint: Evaluate custom mock test with answer key
 app.post("/api/gemini/evaluate-mock-test", async (req, res) => {
   try {
-    const { questions, answers, answerKey } = req.body;
+    const { questions, answers, answerKey, board } = req.body;
     if (!questions || !answers || !answerKey) {
       return res.status(400).json({ error: "Missing required questions, answers, or answer key." });
     }
@@ -1154,7 +1155,7 @@ For each question, check the student's answer (option index, chosen text, or wri
 Rate each question as correct (isCorrect: true) or incorrect (isCorrect: false).
 Provide a complete, rich explanation of why the correct answer is what it is, highlighting any mistakes or conceptual misunderstandings.
 Calculate the student's overallScore out of 100 based on the proportion of correct answers.
-Return strictly valid JSON matching the schema.`;
+Return strictly valid JSON matching the schema.\n${board === "State Board" ? "CRITICAL: Since the board is State Board, write all explanations, feedback, and text entirely in Hindi." : ""}`;
 
     const contents = `
 Questions & Options:
@@ -1216,6 +1217,65 @@ ${answerKey}
   }
 });
 
+// Endpoint: Deep Analysis of Mock Results
+  app.post("/api/gemini/analyze-results", async (req, res) => {
+    try {
+      const { testHistory, classLevel, stream } = req.body;
+      
+      if (!testHistory || testHistory.length === 0) {
+        return res.status(400).json({ error: "No test history available to analyze." });
+      }
+
+      const systemInstruction = `You are an expert academic counselor and data analyst for students.
+  Analyze the provided test history for the student (Class ${classLevel} ${stream}).
+  Identify their overall strengths (which subjects/chapters they score highest in consistently),
+  their weaknesses (topics they struggle with, scores below 70%), 
+  and actionable advice (e.g. "Focus on learning formulas in X").
+  Format the response securely in the requested JSON format.`;
+
+      const contents = `Test History Data:\n` + JSON.stringify(testHistory.slice(0, 50), null, 2);
+
+      const response = await generateContentWithRetry({
+        model: "gemini-3.6-flash",
+        contents,
+        config: {
+          systemInstruction,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              strengths: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: "List of strong topics/chapters and why they are strong.",
+              },
+              weaknesses: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: "List of weak topics/chapters and specific struggles (e.g. formulas, theory, calculations).",
+              },
+              actionableAdvice: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: "Specific, actionable study tips to improve the weaknesses.",
+              },
+              overallRemarks: {
+                type: Type.STRING,
+                description: "A short paragraph summarizing their performance trajectory.",
+              }
+            },
+            required: ["strengths", "weaknesses", "actionableAdvice", "overallRemarks"]
+          }
+        }
+      });
+
+      res.json(JSON.parse(response.text || "{}"));
+    } catch (err: any) {
+      console.error("Analysis Error:", err);
+      res.status(500).json({ error: err.message || "Failed to analyze results." });
+    }
+  });
+
 // Serve Vite dev server in development or pre-built static files in production
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
@@ -1231,6 +1291,7 @@ async function startServer() {
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
+
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on port ${PORT}`);

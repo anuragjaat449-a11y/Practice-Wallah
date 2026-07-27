@@ -1,8 +1,11 @@
 import React, { useState } from "react";
-import { Subject } from "../types";
+import { Subject, StudentProfile } from "../types";
 import { BookOpen, Sparkles, Trophy, CheckCircle2, AlertTriangle, Eye, EyeOff, Save, FileText, Star, ArrowRight } from "lucide-react";
+import { playSound } from "../lib/audio";
+import { awardXP } from "../lib/xp";
 
 interface SubjectiveViewProps {
+  profile: StudentProfile | null;
   subjects: Subject[];
   chapterMap: Record<string, string[]>;
   onSaveFormula: (subjectId: string, formulaText: string) => void;
@@ -24,12 +27,13 @@ interface EvaluationResult {
 }
 
 export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
+  profile,
   subjects,
   chapterMap,
   onSaveFormula,
 }) => {
   const [selectedSub, setSelectedSub] = useState(subjects[0]?.id || "physics");
-  const [selectedCh, setSelectedCh] = useState(chapterMap[selectedSub]?.[0] || "");
+  const [selectedChapters, setSelectedChapters] = useState<string[]>([chapterMap[selectedSub]?.[0] || ""]);
   const [isLoading, setIsLoading] = useState(false);
   const [isGrading, setIsGrading] = useState(false);
   
@@ -39,10 +43,31 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
   const [savedToVault, setSavedToVault] = useState(false);
 
+  
+  const handleToggleChapter = (ch: string) => {
+    setSelectedChapters(prev => prev.includes(ch) ? prev.filter(c => c !== ch) : [...prev, ch]);
+  };
+
+  
+  const getWordCountStatus = (text: string, marks: number) => {
+    const words = text.trim().split(/\s+/).filter(w => w.length > 0).length;
+    let min = 0;
+    let max = 200;
+    
+    if (marks <= 2) { min = 20; max = 50; }
+    else if (marks === 3) { min = 50; max = 80; }
+    else if (marks >= 4) { min = 100; max = 150; }
+    
+    if (words === 0) return { words, status: "empty", min, max };
+    if (words < min) return { words, status: "short", min, max };
+    if (words > max) return { words, status: "long", min, max };
+    return { words, status: "good", min, max };
+  };
+
   const handleSubjectChange = (subId: string) => {
     setSelectedSub(subId);
     const chapters = chapterMap[subId] || [];
-    setSelectedCh(chapters[0] || "");
+    setSelectedChapters(chapters[0] ? [chapters[0]] : []);
     setActiveQuestion(null);
     setStudentAnswer("");
     setEvaluation(null);
@@ -64,10 +89,10 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          classLevel: "12",
-          board: "CBSE",
+          classLevel: profile?.classLevel || "12",
+          board: profile?.board || "CBSE",
           subject: subName,
-          chapter: selectedCh,
+          chapter: selectedChapters.join(", "),
         }),
       });
 
@@ -101,13 +126,19 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
           studentAnswer: studentAnswer.trim(),
           marks: activeQuestion.marks,
           subject: subName,
-          chapter: selectedCh,
+          chapter: selectedChapters.join(", "),
         }),
       });
 
       if (!response.ok) throw new Error("Failed to evaluate answer.");
       const data = await response.json();
       setEvaluation(data);
+      if (data.score > 0) {
+        awardXP(data.score * 10);
+        playSound(data.score === activeQuestion.marks ? "correct" : "tick");
+      } else {
+        playSound("wrong");
+      }
     } catch (err) {
       console.error(err);
       console.log("Failed to evaluate answer. Please try again!");
@@ -160,24 +191,26 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-[#91ab9d] uppercase">Target Chapter</label>
-              <select
-                value={selectedCh}
-                onChange={(e) => setSelectedCh(e.target.value)}
-                className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
-              >
+              <label className="text-xs font-bold text-[#91ab9d] uppercase">Target Chapters</label>
+              <div className="h-32 overflow-y-auto rounded-xl border border-white/10 bg-[#07120f] p-2 space-y-1 custom-scrollbar">
                 {currentChapters.map((ch) => (
-                  <option key={ch} value={ch}>
-                    {ch}
-                  </option>
+                  <label key={ch} className="flex items-center gap-2 text-sm text-white hover:bg-white/5 p-1 rounded cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={selectedChapters.includes(ch)}
+                      onChange={() => handleToggleChapter(ch)}
+                      className="w-4 h-4 rounded border-white/20 bg-black/50 text-blue-500 focus:ring-blue-500/50"
+                    />
+                    <span className="truncate">{ch}</span>
+                  </label>
                 ))}
-              </select>
+              </div>
             </div>
           </div>
 
           <button
             onClick={handleGenerateQuestion}
-            disabled={isLoading || isGrading || !selectedCh}
+            disabled={isLoading || isGrading || selectedChapters.length === 0}
             className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 cursor-pointer active:scale-95 transition-transform"
           >
             <Sparkles className="h-5 w-5" />
@@ -206,7 +239,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
                 {activeQuestion.marks} Marks Subjective Challenge
               </span>
               <span className="text-xs text-[#91ab9d] font-bold">
-                Chapter: {selectedCh}
+                Chapters: {selectedChapters.join(", ")}
               </span>
             </div>
 
@@ -273,8 +306,27 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
                   required
                 />
               </div>
+              <div className="flex items-center justify-between mt-2">
+                <span className="text-xs text-slate-500 italic">
+                  {studentAnswer.trim().split(/\s+/).filter(w => w.length > 0).length} words
+                </span>
+                {activeQuestion && studentAnswer && (
+                  (() => {
+                    const ws = getWordCountStatus(studentAnswer, activeQuestion.marks);
+                    if (ws.status === 'short') {
+                      return <span className="text-[10px] font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full">Too Short (min {ws.min})</span>;
+                    }
+                    if (ws.status === 'long') {
+                      return <span className="text-[10px] font-bold text-red-500 bg-red-500/10 px-2 py-0.5 rounded-full">Too Long (max {ws.max})</span>;
+                    }
+                    if (ws.status === 'good') {
+                      return <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full">Perfect Length</span>;
+                    }
+                    return null;
+                  })()
+                )}
+              </div>
             </div>
-
             <button
               type="submit"
               disabled={isGrading || !studentAnswer.trim()}

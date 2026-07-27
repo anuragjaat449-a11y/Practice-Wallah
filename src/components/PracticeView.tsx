@@ -1,5 +1,25 @@
-import React, { useState } from "react";
-import { Subject, TestRecord, AIQuestion, CustomMockMistake, ErrorLogItem } from "../types";
+import React, { useState, useEffect } from "react";
+
+function useSessionState<T>(key: string, initialValue: T): [T, React.Dispatch<React.SetStateAction<T>>] {
+  const [state, setState] = useState<T>(() => {
+    try {
+      const item = sessionStorage.getItem(key);
+      return item ? JSON.parse(item) : initialValue;
+    } catch (error) {
+      return initialValue;
+    }
+  });
+
+  useEffect(() => {
+    sessionStorage.setItem(key, JSON.stringify(state));
+  }, [key, state]);
+
+  return [state, setState];
+}
+import { Subject, TestRecord, AIQuestion, CustomMockMistake, ErrorLogItem, StudentProfile } from "../types";
+import { playSound } from "../lib/audio";
+import { awardXP } from "../lib/xp";
+import { Zap, Timer } from "lucide-react";
 import { 
   BookOpen, 
   Sparkles, 
@@ -17,6 +37,7 @@ import {
 } from "lucide-react";
 
 interface PracticeViewProps {
+  profile: StudentProfile | null;
   subjects: Subject[];
   chapterMap: Record<string, string[]>;
   testHistory: TestRecord[];
@@ -29,6 +50,7 @@ interface PracticeViewProps {
 }
 
 export const PracticeView: React.FC<PracticeViewProps> = ({
+  profile,
   subjects,
   chapterMap,
   testHistory,
@@ -39,25 +61,29 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   onClearCustomMockMistakes,
   onAddError,
 }) => {
-  const [activeTab, setActiveTab] = useState<"ai_generated" | "custom_mock">("ai_generated");
+  const [activeTab, setActiveTab] = useSessionState<"ai_generated" | "custom_mock">("pv_activeTab", "ai_generated");
   
   // Subject & Chapter Selection (Shared)
-  const [selectedSub, setSelectedSub] = useState(subjects[0]?.id || "physics");
-  const [selectedCh, setSelectedCh] = useState(chapterMap[selectedSub]?.[0] || "");
+  const [selectedSub, setSelectedSub] = useSessionState("pv_selectedSub", subjects[0]?.id || "physics");
+  const [selectedChapters, setSelectedChapters] = useSessionState<string[]>("pv_selectedChapters", [chapterMap[selectedSub]?.[0] || ""]);
   const [isLoading, setIsLoading] = useState(false);
+  const [rapidFireMode, setRapidFireMode] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(10);
+  const [timeSpent, setTimeSpent] = useState<number[]>([]);
+  const timerRef = React.useRef<NodeJS.Timeout | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   // --- TAB 1: AI Generated Quiz State ---
-  const [questions, setQuestions] = useState<AIQuestion[]>([]);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [questions, setQuestions] = useSessionState<AIQuestion[]>("pv_questions", []);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useSessionState("pv_currentQuestionIndex", 0);
 
   // --- TAB 2: Custom Mock State ---
-  const [pastedQuestions, setPastedQuestions] = useState("");
-  const [parsedQuestions, setParsedQuestions] = useState<Array<{ id: string; question: string; options: string[] }>>([]);
-  const [userAnswers, setUserAnswers] = useState<Record<string, string>>({}); // Mapping question.id -> answer value (string or option text)
-  const [pastedAnswerKey, setPastedAnswerKey] = useState("");
+  const [pastedQuestions, setPastedQuestions] = useSessionState("pv_pastedQuestions", "");
+  const [parsedQuestions, setParsedQuestions] = useSessionState<Array<{ id: string; question: string; options: string[] }>>("pv_parsedQuestions", []);
+  const [userAnswers, setUserAnswers] = useSessionState<Record<string, string>>("pv_userAnswers", {}); // Mapping question.id -> answer value (string or option text)
+  const [pastedAnswerKey, setPastedAnswerKey] = useSessionState("pv_pastedAnswerKey", "");
   const [isEvaluating, setIsEvaluating] = useState(false);
-  const [evaluationResult, setEvaluationResult] = useState<{
+  const [evaluationResult, setEvaluationResult] = useSessionState<{
     overallScore: number;
     results: Array<{
       id: string;
@@ -67,12 +93,18 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       isCorrect: boolean;
       explanation: string;
     }>;
-  } | null>(null);
+  } | null>("pv_evaluationResult", null);
 
+  const handleToggleChapter = (ch: string) => {
+    setSelectedChapters(prev => 
+      prev.includes(ch) ? prev.filter(c => c !== ch) : [...prev, ch]
+    );
+  };
+  
   const handleSubjectChange = (subId: string) => {
     setSelectedSub(subId);
     const chapters = chapterMap[subId] || [];
-    setSelectedCh(chapters[0] || "");
+    setSelectedChapters(chapters[0] ? [chapters[0]] : []);
   };
 
   // Call server to generate on-demand custom boards-level MCQs
@@ -86,7 +118,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     
     // Get last 50 questions to avoid repeating them
     const previousQuestions = testHistory
-      .filter((t) => t.subject === selectedSub && (t.chapter === selectedCh || !selectedCh) && t.questionText)
+      .filter((t) => t.subject === selectedSub && (selectedChapters.includes(t.chapter || "") || selectedChapters.length === 0) && t.questionText)
       .map((t) => t.questionText)
       .slice(-50);
 
@@ -95,10 +127,10 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          classLevel: "12",
-          board: "CBSE",
+          classLevel: profile?.classLevel || "12",
+          board: profile?.board || "CBSE",
           subject: subName,
-          chapter: selectedCh,
+          chapter: selectedChapters.join(", "),
           previousQuestions,
         }),
       });
@@ -115,7 +147,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           correctIndex: q.correctIndex,
           explanation: q.explanation,
           subject: selectedSub,
-          chapter: selectedCh,
+          chapter: selectedChapters.join(", "),
         })));
       } else {
         throw new Error("No questions returned.");
@@ -128,19 +160,29 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     }
   };
 
-  const handleSelectOption = (idx: number) => {
+  
+  const handleSelectOption = (idx: number, isTimeout: boolean = false) => {
     const currentQuestion = questions[currentQuestionIndex];
     if (!currentQuestion || currentQuestion.answeredIndex !== undefined) return;
 
-    const isCorrect = idx === currentQuestion.correctIndex;
+    if (timerRef.current) clearInterval(timerRef.current);
+
+    const isCorrect = !isTimeout && idx === currentQuestion.correctIndex;
+    
+    if (isCorrect) {
+      playSound("correct");
+      awardXP(20); // 20 XP for correct
+    } else {
+      playSound("wrong");
+    }
+
     const newQuestions = [...questions];
     newQuestions[currentQuestionIndex] = {
       ...currentQuestion,
-      answeredIndex: idx,
+      answeredIndex: isTimeout ? -1 : idx,
     };
     setQuestions(newQuestions);
 
-    // Save score (100 for correct, 0 for wrong) to study history
     onAddTestRecord({
       date: new Date().toISOString().slice(0, 10),
       score: isCorrect ? 100 : 0,
@@ -149,37 +191,60 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       questionText: currentQuestion.question,
     });
 
-    // If incorrect, add to carryover mistakes list automatically
     if (!isCorrect) {
       onAddCustomMockMistake({
         question: currentQuestion.question,
         options: currentQuestion.options,
         correctIndex: currentQuestion.correctIndex,
-        userAnswerIndex: idx,
+        userAnswerIndex: isTimeout ? -1 : idx,
         explanation: currentQuestion.explanation,
         subjectId: selectedSub,
-        chapterName: selectedCh,
+        chapterName: selectedChapters.join(", "),
       });
 
       onAddError({
-        subject: selectedSub,
-        chapter: selectedCh,
-        mistake: `Mock Test Mistake\n\nQuestion: ${currentQuestion.question}\nYour Answer: ${currentQuestion.options[idx]}\nCorrect Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
+        subject: selectedSub,        chapter: selectedChapters.join(", "),
+        mistake: `Mock Test Mistake
+
+Question: ${currentQuestion.question}
+Your Answer: ${isTimeout ? "Timeout" : currentQuestion.options[idx]}
+Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
         fix: currentQuestion.explanation,
         status: "Open"
       });
     }
 
-    // Auto-advance to the next question after a brief delay
     setTimeout(() => {
       setCurrentQuestionIndex((prev) => {
         if (prev < questions.length - 1) {
+          setTimeLeft(10);
           return prev + 1;
         }
-        return prev; // Stay on the last question if done
+        return prev;
       });
-    }, 2500); // 2.5 second delay so they can read the explanation
+    }, 2500);
   };
+
+  React.useEffect(() => {
+    const currentQuestion = questions[currentQuestionIndex];
+    if (rapidFireMode && currentQuestion && currentQuestion.answeredIndex === undefined) {
+      setTimeLeft(10);
+      timerRef.current = setInterval(() => {
+        setTimeLeft(prev => {
+          if (prev <= 1) {
+            handleSelectOption(-1, true);
+            return 0;
+          }
+          playSound("tick");
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [currentQuestionIndex, rapidFireMode, questions]);
+
 
   // --- Custom Mock Test Handlers ---
   const handleParseCustomQuestions = async () => {
@@ -197,7 +262,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       const response = await fetch("/api/gemini/parse-mock-questions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ questionsText: pastedQuestions }),
+        body: JSON.stringify({ questionsText: pastedQuestions, board: profile?.board }),
       });
 
       if (!response.ok) {
@@ -249,6 +314,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           questions: parsedQuestions,
           answers: userAnswers,
           answerKey: pastedAnswerKey,
+          board: profile?.board,
         }),
       });
 
@@ -264,7 +330,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
         date: new Date().toISOString().slice(0, 10),
         score: data.overallScore,
         subject: selectedSub,
-        chapter: selectedCh || "Custom Mock Paper",
+        chapter: selectedChapters.length > 0 ? selectedChapters.join(", ") : "Custom Mock Paper",
         questionText: `Custom Mock Test - Score: ${data.overallScore}%`,
       });
 
@@ -278,12 +344,12 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             userAnswerIndex: -1,
             explanation: res.explanation,
             subjectId: selectedSub,
-            chapterName: selectedCh || "Custom Mock Paper",
+            chapterName: selectedChapters.length > 0 ? selectedChapters.join(", ") : "Custom Mock Paper",
           });
 
           onAddError({
             subject: selectedSub,
-            chapter: selectedCh || "Custom Mock Paper",
+            chapter: selectedChapters.length > 0 ? selectedChapters.join(", ") : "Custom Mock Paper",
             mistake: `Custom Mock Mistake\n\nQuestion: ${res.questionText}\nYour Answer: ${res.userAnswer}\nCorrect Answer: ${res.correctAnswer}`,
             fix: res.explanation,
             status: "Open"
@@ -380,24 +446,34 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-[#91ab9d] uppercase">Target Chapter</label>
-                  <select
-                    value={selectedCh}
-                    onChange={(e) => setSelectedCh(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
-                  >
+                  <label className="text-xs font-bold text-[#91ab9d] uppercase">Target Chapters / Topics</label>
+                  <div className="h-32 overflow-y-auto rounded-xl border border-white/10 bg-[#07120f] p-2 space-y-1 custom-scrollbar">
                     {currentChapters.map((ch) => (
-                      <option key={ch} value={ch}>
-                        {ch}
-                      </option>
+                      <label key={ch} className="flex items-center gap-2 text-sm text-white hover:bg-white/5 p-1 rounded cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={selectedChapters.includes(ch)}
+                          onChange={() => handleToggleChapter(ch)}
+                          className="w-4 h-4 rounded border-white/20 bg-black/50 text-blue-500 focus:ring-blue-500/50"
+                        />
+                        <span className="truncate">{ch}</span>
+                      </label>
                     ))}
-                  </select>
+                  </div>
                 </div>
               </div>
 
-              <button
-                onClick={handleGenerateQuestion}
-                disabled={isLoading || !selectedCh}
+              <div className="flex items-center gap-2 mb-4">
+                  <button 
+                    onClick={() => setRapidFireMode(!rapidFireMode)}
+                    className={`inline-flex h-9 items-center gap-2 rounded-xl px-4 text-xs font-bold border transition-colors ${rapidFireMode ? 'bg-amber-500/20 border-amber-500/50 text-amber-400' : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'}`}
+                  >
+                    <Zap className="w-4 h-4" /> Rapid Fire (10s)
+                  </button>
+                </div>
+                <button
+                  onClick={handleGenerateQuestion}
+                disabled={isLoading || selectedChapters.length === 0}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer active:scale-95 transition-transform"
               >
                 <Sparkles className="h-5 w-5" />
@@ -512,12 +588,20 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                             Next Question
                           </button>
                         ) : (
-                          <button
-                            onClick={handleGenerateQuestion}
-                            className="inline-flex h-8 items-center gap-1 rounded-xl bg-blue-600/10 px-3 text-xs font-extrabold text-blue-400 border border-emerald-neon/20 hover:bg-blue-500/25 transition-colors active:scale-95 transition-transform"
-                          >
-                            <RefreshCw className="h-3 w-3 animate-spin" /> Generate New Set
-                          </button>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => { setQuestions([]); setCurrentQuestionIndex(0); setFeedback(null); }}
+                              className="inline-flex h-8 items-center gap-1 rounded-xl bg-red-600/10 px-3 text-xs font-extrabold text-red-400 border border-red-500/20 hover:bg-red-500/25 transition-colors"
+                            >
+                              Clear Quiz
+                            </button>
+                            <button
+                              onClick={handleGenerateQuestion}
+                              className="inline-flex h-8 items-center gap-1 rounded-xl bg-blue-600/10 px-3 text-xs font-extrabold text-blue-400 border border-emerald-neon/20 hover:bg-blue-500/25 transition-colors active:scale-95 transition-transform"
+                            >
+                              <RefreshCw className="h-3 w-3 animate-spin" /> Generate New Set
+                            </button>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -574,18 +658,20 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-[#91ab9d] uppercase">Target Chapter / Topic</label>
-                    <select
-                      value={selectedCh}
-                      onChange={(e) => setSelectedCh(e.target.value)}
-                      className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
-                    >
+                    <label className="text-xs font-bold text-[#91ab9d] uppercase">Target Chapters / Topics</label>
+                    <div className="h-32 overflow-y-auto rounded-xl border border-white/10 bg-[#07120f] p-2 space-y-1 custom-scrollbar">
                       {currentChapters.map((ch) => (
-                        <option key={ch} value={ch}>
-                          {ch}
-                        </option>
+                        <label key={ch} className="flex items-center gap-2 text-sm text-white hover:bg-white/5 p-1 rounded cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={selectedChapters.includes(ch)}
+                            onChange={() => handleToggleChapter(ch)}
+                            className="w-4 h-4 rounded border-white/20 bg-black/50 text-blue-500 focus:ring-blue-500/50"
+                          />
+                          <span className="truncate">{ch}</span>
+                        </label>
                       ))}
-                    </select>
+                    </div>
                   </div>
                 </div>
 

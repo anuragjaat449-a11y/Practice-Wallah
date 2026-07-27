@@ -2,13 +2,43 @@ import React, { useState } from "react";
 import { TestRecord, Subject } from "../types";
 import { Trash2, Search, Filter } from "lucide-react";
 
+import { StudentProfile } from "../types";
 interface ResultsViewProps {
+  profile?: StudentProfile;
   testHistory: TestRecord[];
   subjects: Subject[];
   onClearHistory: () => void;
 }
 
-export function ResultsView({ testHistory, subjects, onClearHistory }: ResultsViewProps) {
+export function ResultsView({ profile, testHistory, subjects, onClearHistory }: ResultsViewProps) {
+
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisReport, setAnalysisReport] = useState<any>(null);
+
+  const handleDeepAnalyze = async () => {
+    setIsAnalyzing(true);
+    setAnalysisReport(null);
+    try {
+      const response = await fetch("/api/gemini/analyze-results", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          testHistory,
+          classLevel: profile?.classLevel || "12",
+          stream: profile?.stream || "General"
+        }),
+      });
+      if (!response.ok) throw new Error("Failed to analyze.");
+      const data = await response.json();
+      setAnalysisReport(data);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to analyze results.");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   const [searchTerm, setSearchTerm] = useState("");
   const [filterSubject, setFilterSubject] = useState<string>("all");
 
@@ -26,6 +56,49 @@ export function ResultsView({ testHistory, subjects, onClearHistory }: ResultsVi
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+      {analysisReport && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in slide-in-from-bottom-4">
+          <div className="col-span-1 md:col-span-2 rounded-3xl border border-blue-500/30 bg-blue-500/10 p-6 space-y-2">
+            <h3 className="text-lg font-black text-blue-400 uppercase">Overall Remarks</h3>
+            <p className="text-sm text-white leading-relaxed">{analysisReport.overallRemarks}</p>
+          </div>
+          <div className="rounded-3xl border border-emerald-500/30 bg-emerald-500/10 p-6 space-y-4">
+            <h3 className="text-lg font-black text-emerald-400 uppercase">Strengths</h3>
+            <ul className="space-y-2">
+              {analysisReport.strengths.map((str: string, i: number) => (
+                <li key={i} className="text-sm text-emerald-100 flex items-start gap-2">
+                  <span className="text-emerald-400 font-bold">•</span>
+                  {str}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-3xl border border-red-500/30 bg-red-500/10 p-6 space-y-4">
+            <h3 className="text-lg font-black text-red-400 uppercase">Weaknesses</h3>
+            <ul className="space-y-2">
+              {analysisReport.weaknesses.map((wk: string, i: number) => (
+                <li key={i} className="text-sm text-red-100 flex items-start gap-2">
+                  <span className="text-red-400 font-bold">•</span>
+                  {wk}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="col-span-1 md:col-span-2 rounded-3xl border border-amber-500/30 bg-amber-500/10 p-6 space-y-4">
+            <h3 className="text-lg font-black text-amber-400 uppercase">Actionable Advice</h3>
+            <ul className="space-y-2">
+              {analysisReport.actionableAdvice.map((adv: string, i: number) => (
+                <li key={i} className="text-sm text-amber-100 flex items-start gap-2">
+                  <span className="text-amber-400 font-bold">•</span>
+                  {adv}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
         <div className="col-span-1 md:col-span-3 rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div>
@@ -38,6 +111,16 @@ export function ResultsView({ testHistory, subjects, onClearHistory }: ResultsVi
                 <p className="text-xs text-[#91ab9d] font-bold">Total Tests</p>
                 <p className="text-3xl font-black text-white">{testHistory.length}</p>
               </div>
+              <div className="w-px h-10 bg-white/10"></div>
+              {testHistory.length > 0 && (
+                <button
+                  onClick={handleDeepAnalyze}
+                  disabled={isAnalyzing}
+                  className="h-10 px-4 rounded-xl bg-blue-500 text-xs font-black text-blue-950 hover:bg-blue-400 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                >
+                  {isAnalyzing ? "Analyzing..." : "Deep Analyze"}
+                </button>
+              )}
               <div className="w-px h-10 bg-white/10"></div>
               <div className="text-right">
                 <p className="text-xs text-[#91ab9d] font-bold">Avg Score</p>

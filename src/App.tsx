@@ -30,7 +30,6 @@ import { FocusView } from "./components/FocusView";
 import { ErrorsView } from "./components/ErrorsView";
 import { TutorView } from "./components/TutorView";
 import { AnalyticsView } from "./components/AnalyticsView";
-import { PacingView } from "./components/PacingView";
 import { SettingsView } from "./components/SettingsView";
 import { SubjectiveView } from "./components/SubjectiveView";
 import { NotesView } from "./components/NotesView";
@@ -107,9 +106,20 @@ export default function App() {
   const [draftStream, setDraftStream] = useState("PCM");
 
   // Helper function to safely apply state blocks with prefilled defaults
+  
+const getSubjectSetKey = (classLevel: string, stream: string) => {
+  const level = Number(classLevel);
+  if (level === 9) return "class9";
+  if (level === 10) return "class10";
+  const st = stream === "PCM" ? "PCM" : "General";
+  if (level === 11) return `class11_${st}`;
+  if (level === 12) return `class12_${st}`;
+  return "class12_PCM";
+};
+
   const applyStateBlock = (saved: any, currentProfile: StudentProfile) => {
-    const currentStream = currentProfile.stream === "PCM" ? "PCM" : "General";
-    const subjectsList = DEFAULT_SUBJECT_SETS[currentStream] || [];
+    const subjectKey = getSubjectSetKey(currentProfile.classLevel, currentProfile.stream);
+    const subjectsList = DEFAULT_SUBJECT_SETS[subjectKey] || [];
 
     const initialProgress: Record<string, SubjectProgress> = {};
     const initialChapters: Record<string, Record<string, boolean>> = {};
@@ -274,6 +284,19 @@ export default function App() {
   // Countdown timer clock interval
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
+  useEffect(() => {
+    const handleProfileUpdate = () => {
+      try {
+        const pStr = sessionStorage.getItem("pv_profile");
+        if (pStr) {
+          setProfile(JSON.parse(pStr));
+        }
+      } catch (e) {}
+    };
+    window.addEventListener('profileUpdated', handleProfileUpdate);
+    return () => window.removeEventListener('profileUpdated', handleProfileUpdate);
+  }, []);
+
   const soundEnabledRef = useRef(profile?.soundEnabled ?? true);
 
   useEffect(() => {
@@ -581,12 +604,14 @@ export default function App() {
     };
 
     setProfile(newProfile);
-    setSelectedSubjectId(finalStream === "PCM" ? "physics" : "math");
+    const subjKey = getSubjectSetKey(draftClass, finalStream);
+    const initialSubjects = DEFAULT_SUBJECT_SETS[subjKey] || [];
+    setSelectedSubjectId(initialSubjects[0]?.id || "math");
     setPage("dashboard");
   };
 
-  const currentStream = profile?.stream === "PCM" ? "PCM" : "General";
-  const activeSubjects = DEFAULT_SUBJECT_SETS[currentStream] || [];
+  const subjectKey = getSubjectSetKey(profile?.classLevel || "12", profile?.stream || "PCM");
+  const activeSubjects = DEFAULT_SUBJECT_SETS[subjectKey] || [];
 
   // General counting stats
   const totalChaptersCount = activeSubjects.reduce((acc, s) => acc + s.totalChapters, 0);
@@ -610,7 +635,6 @@ export default function App() {
     { id: "errors", label: "Error Log", code: "EL" },
     { id: "tutor", label: "AI Tutor", code: "AI" },
     { id: "analytics", label: "Analytics", code: "AN" },
-    { id: "pacing", label: "Pacing Guide", code: "PG" },
     { id: "settings", label: "Settings", code: "ST" },
   ];
 
@@ -672,7 +696,7 @@ export default function App() {
               <div className="space-y-1.5">
                 <label className="text-xs font-black text-[#91ab9d] uppercase block">Grade / Class Level</label>
                 <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
-                  {["6", "7", "8", "9", "10", "11", "12"].map((c) => (
+                  {["9", "10", "11", "12"].map((c) => (
                     <button
                       key={c}
                       type="button"
@@ -790,11 +814,26 @@ export default function App() {
               
             </div>
 
-            <div className="rounded-2xl border border-white/5 bg-black/40 p-3.5 space-y-1">
-              <h4 className="font-bold text-white text-sm">{profile.name}</h4>
-              <p className="text-xs text-blue-100/50 leading-snug">
-                Class {profile.classLevel} · {profile.board} · {profile.stream}
-              </p>
+            <div className="rounded-2xl border border-white/5 bg-black/40 p-3.5 space-y-2">
+              <div>
+                <h4 className="font-bold text-white text-sm">{profile.name}</h4>
+                <p className="text-xs text-blue-100/50 leading-snug">
+                  Class {profile.classLevel} · {profile.board} · {profile.stream}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 pt-2 border-t border-white/10">
+                <div className="flex-1 bg-white/10 rounded-full h-1.5 overflow-hidden">
+                  <div 
+                    className="bg-blue-500 h-full rounded-full" 
+                    style={{ width: `${((profile.xp || 0) % 500) / 5}%` }}
+                  />
+                </div>
+                <div className="flex items-center gap-1 text-[10px] font-bold text-blue-400">
+                  <span className="px-1.5 py-0.5 rounded bg-blue-500/20 border border-blue-500/30">
+                    LVL {profile.level || 1}
+                  </span>
+                </div>
+              </div>
             </div>
 
             <nav className="space-y-1">
@@ -916,6 +955,7 @@ export default function App() {
                 ),
                 practice: (
                   <PracticeView
+                    profile={profile}
                     subjects={activeSubjects}
                     chapterMap={CHAPTER_MAP}
                     testHistory={testHistory}
@@ -929,6 +969,7 @@ export default function App() {
                 ),
                 subjective: (
                   <SubjectiveView
+                    profile={profile}
                     subjects={activeSubjects}
                     chapterMap={CHAPTER_MAP}
                     onSaveFormula={handleAddFormula}
@@ -944,6 +985,7 @@ export default function App() {
                 ),
                                 results: (
                   <ResultsView
+                    profile={profile}
                     subjects={activeSubjects}
                     testHistory={testHistory}
                     onClearHistory={handleClearTestHistory}
@@ -1000,7 +1042,6 @@ export default function App() {
                     testHistory={testHistory}
                   />
                 ),
-                pacing: <PacingView />,
                 settings: (
                   <SettingsView
                     profile={profile}

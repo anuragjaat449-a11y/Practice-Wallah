@@ -60,3 +60,10 @@ button, input, select, textarea {
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 200ms;
 }
+.theme-light {
+  filter: invert(1) hue-rotate(180deg) brightness(1.1) contrast(0.9);
+  background-color: #f0f0f0;
+}
+.theme-light img, .theme-light .revert-invert {
+  filter: invert(1) hue-rotate(180deg);
+}

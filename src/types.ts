@@ -4,6 +4,9 @@ export interface StudentProfile {
   board: string;
   stream: string;
   soundEnabled?: boolean;
+  xp?: number;
+  level?: number;
+  theme?: "dark" | "light";
 }
 
 export interface Subject {
@@ -118,4 +121,5 @@ export interface CustomMockMistake {
   timestamp: string;
   subjectId: string;
   chapterName: string;
+  mistakeType?: "Conceptual" | "Calculation Error" | "Careless";
 }
