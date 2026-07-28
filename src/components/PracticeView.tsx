@@ -18,7 +18,7 @@ function useSessionState<T>(key: string, initialValue: T): [T, React.Dispatch<Re
 }
 import { Subject, TestRecord, AIQuestion, CustomMockMistake, ErrorLogItem, StudentProfile } from "../types";
 import { playSound } from "../lib/audio";
-import { awardXP } from "../lib/xp";
+import { awardXP, awardHagguCoins } from "../lib/xp";
 import { Zap, Timer } from "lucide-react";
 import { 
   BookOpen, 
@@ -183,6 +183,15 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     };
     setQuestions(newQuestions);
 
+    const allAnswered = newQuestions.every(q => q.answeredIndex !== undefined);
+    if (allAnswered && newQuestions.length >= 10) {
+      const allCorrect = newQuestions.every(q => q.answeredIndex === q.correctIndex);
+      if (allCorrect) {
+        awardHagguCoins(1);
+        playSound("levelUp"); // or some other grand sound
+      }
+    }
+
     onAddTestRecord({
       date: new Date().toISOString().slice(0, 10),
       score: isCorrect ? 100 : 0,
@@ -324,6 +333,13 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
 
       const data = await response.json();
       setEvaluationResult(data);
+
+      awardXP(data.overallScore * parsedQuestions.length); // e.g. up to 1000 XP
+
+      if (parsedQuestions.length >= 10 && data.overallScore === 100) {
+        awardHagguCoins(1);
+        playSound("levelUp");
+      }
 
       // Log to Test History
       onAddTestRecord({

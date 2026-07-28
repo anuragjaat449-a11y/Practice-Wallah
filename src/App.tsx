@@ -36,13 +36,15 @@ import { NotesView } from "./components/NotesView";
 import { ResultsView } from "./components/ResultsView";
 import { auth, db, doc, getDoc, setDoc, signOut } from "./lib/firebase";
 import { onAuthStateChanged, User } from "firebase/auth";
+import { playSound } from "./lib/audio";
 
-import { Flame, Award, BookOpen, Layers, Menu, X, Settings, ArrowRight, Sparkles } from "lucide-react";
+import { Flame, Award, BookOpen, Layers, Menu, X, Settings, ArrowRight, Sparkles, Coins } from "lucide-react";
 
 const STORAGE_KEY = "practice_wallah_pw_v1";
 
 export default function App() {
   // --- Persistent States ---
+  const isCloudDataLoaded = useRef(false);
   const [profile, setProfile] = useState<StudentProfile | null>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -84,7 +86,7 @@ export default function App() {
   const [errors, setErrors] = useState<ErrorLogItem[]>([]);
   const [formulas, setFormulas] = useState<Record<string, string[]>>({});
   const [chats, setChats] = useState<ChatMessage[]>([]);
-  const [streak, setStreak] = useState<number>(0);
+
   const [focus, setFocus] = useState<FocusState>({
     total: 1500,
     left: 1500,
@@ -150,7 +152,7 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
     setTestHistory(saved.testHistory || INITIAL_TESTS);
     setFlashcards(saved.flashcards || INITIAL_FLASHCARDS);
     setErrors(saved.errors || INITIAL_ERRORS);
-    setStreak(saved.streak ?? 3);
+
     setFocus(
       saved.focus || {
         total: 1500,
@@ -176,6 +178,7 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
   // Listen to Firebase Auth and load cloud data or local data
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (usr) => {
+      isCloudDataLoaded.current = false;
       setUser(usr);
       if (usr) {
         try {
@@ -204,13 +207,14 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                 errors: saved.errors || [],
                 formulas: saved.formulas || {},
                 chats: saved.chats || [],
-                streak: saved.streak ?? 3,
+
                 focus: saved.focus || {},
                 chapterNotes: saved.chapterNotes || {},
                 customMockMistakes: saved.customMockMistakes || [],
               });
             }
           }
+          isCloudDataLoaded.current = true;
         } catch (e) {
           console.error("Firestore loading error:", e);
         }
@@ -247,14 +251,14 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
         errors,
         formulas,
         chats,
-        streak,
+
         focus,
         chapterNotes,
         customMockMistakes,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
 
-      if (user) {
+      if (user && isCloudDataLoaded.current) {
         const userDocRef = doc(db, "users", user.uid);
         setDoc(userDocRef, nextState, { merge: true }).catch((err) => {
           console.error("Firestore sync error:", err);
@@ -274,7 +278,6 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
     errors,
     formulas,
     chats,
-    streak,
     focus,
     chapterNotes,
     customMockMistakes,
@@ -285,16 +288,39 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   useEffect(() => {
-    const handleProfileUpdate = () => {
-      try {
-        const pStr = sessionStorage.getItem("pv_profile");
-        if (pStr) {
-          setProfile(JSON.parse(pStr));
+    const handleAwardXP = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      const amount = customEvent.detail.amount;
+      setProfile((prev) => {
+        if (!prev) return prev;
+        const oldXp = prev.xp || 0;
+        const newXp = oldXp + amount;
+        const oldLevel = prev.level || 1;
+        const newLevel = Math.floor(newXp / 500) + 1;
+        
+        if (newLevel > oldLevel && (prev.soundEnabled ?? true)) {
+          playSound("levelUp");
         }
-      } catch (e) {}
+
+        return { ...prev, xp: newXp, level: newLevel };
+      });
     };
-    window.addEventListener('profileUpdated', handleProfileUpdate);
-    return () => window.removeEventListener('profileUpdated', handleProfileUpdate);
+
+    const handleAwardHagguCoins = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      const amount = customEvent.detail.amount;
+      setProfile((prev) => {
+        if (!prev) return prev;
+        return { ...prev, hagguCoins: (prev.hagguCoins || 0) + amount };
+      });
+    };
+
+    window.addEventListener('awardXP', handleAwardXP);
+    window.addEventListener('awardHagguCoins', handleAwardHagguCoins);
+    return () => {
+      window.removeEventListener('awardXP', handleAwardXP);
+      window.removeEventListener('awardHagguCoins', handleAwardHagguCoins);
+    };
   }, []);
 
   const soundEnabledRef = useRef(profile?.soundEnabled ?? true);
@@ -318,6 +344,11 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
               }
             }
             console.log(`Great work! Completed focus session: ${prev.mode}!`);
+            
+            if (prev.mode === "Focus") {
+              const minutes = Math.floor(prev.total / 60);
+              window.dispatchEvent(new CustomEvent('awardXP', { detail: { amount: minutes * 20 } })); // 20 XP per minute
+            }
             
             return {
               ...prev,
@@ -350,6 +381,9 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
   const handleTaskStatusChange = (index: number, status: StudyTask["status"]) => {
     setTasks((prev) => {
       const next = [...prev];
+      if (next[index].status !== "Done" && status === "Done") {
+        window.dispatchEvent(new CustomEvent('awardXP', { detail: { amount: 50 } })); // 50 XP for a task
+      }
       next[index] = { ...next[index], status };
       return next;
     });
@@ -558,7 +592,7 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
             errors: [],
             formulas: {},
             chats: [],
-            streak: 0,
+
             focus: {
               total: 1500,
               left: 1500,
@@ -601,6 +635,9 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
       classLevel: draftClass,
       board: draftBoard,
       stream: finalStream,
+      xp: 0,
+      level: 1,
+      hagguCoins: 0,
     };
 
     setProfile(newProfile);
@@ -824,7 +861,7 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
               <div className="flex items-center gap-2 pt-2 border-t border-white/10">
                 <div className="flex-1 bg-white/10 rounded-full h-1.5 overflow-hidden">
                   <div 
-                    className="bg-blue-500 h-full rounded-full" 
+                    className="bg-blue-500 h-full rounded-full transition-all" 
                     style={{ width: `${((profile.xp || 0) % 500) / 5}%` }}
                   />
                 </div>
@@ -833,6 +870,12 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                     LVL {profile.level || 1}
                   </span>
                 </div>
+              </div>
+              <div className="flex items-center gap-1 text-[10px] font-bold text-amber-400">
+                <span className="px-1.5 py-1 rounded bg-amber-500/10 border border-amber-500/20 flex items-center gap-1 w-full justify-between shadow-[0_0_8px_rgba(251,191,36,0.15)]">
+                  <span className="flex items-center gap-1.5"><Coins className="h-3 w-3" /> Haggu Coins</span>
+                  <span className="text-amber-300 font-black">{profile.hagguCoins || 0}</span>
+                </span>
               </div>
             </div>
 
@@ -924,7 +967,7 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                     progress={progress}
                     tasks={tasks}
                     onTaskStatusChange={handleTaskStatusChange}
-                    streak={streak}
+                    hagguCoins={profile.hagguCoins || 0}
                     testCount={testHistory.length}
                     averageScore={avgTestScore}
                     totalChaptersDone={totalChaptersDone}
@@ -1064,8 +1107,8 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
         <span className="text-[10px] font-black uppercase text-[#91ab9d]">
           Syllabus: {totalChaptersDone}/{totalChaptersCount} Ch Done
         </span>
-        <span className="text-[10px] font-black uppercase text-[#91ab9d]">
-          Streak: {streak} Days
+        <span className="text-[10px] font-black uppercase text-amber-400">
+          Coins: {profile.hagguCoins || 0}
         </span>
       </footer>
     </div>

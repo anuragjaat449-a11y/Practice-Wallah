@@ -6,6 +6,7 @@ export interface StudentProfile {
   soundEnabled?: boolean;
   xp?: number;
   level?: number;
+  hagguCoins?: number;
   theme?: "dark" | "light";
 }
 

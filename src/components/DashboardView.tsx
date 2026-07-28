@@ -1,6 +1,6 @@
 import React from "react";
 import { StudentProfile, Subject, SubjectProgress, StudyTask } from "../types";
-import { Award, Zap, BookOpen, Layers, ArrowRight, CheckCircle2, AlertCircle, HelpCircle, Flame } from "lucide-react";
+import { Award, Zap, BookOpen, Layers, ArrowRight, CheckCircle2, AlertCircle, HelpCircle, Flame, Coins } from "lucide-react";
 
 interface DashboardViewProps {
   profile: StudentProfile;
@@ -8,7 +8,7 @@ interface DashboardViewProps {
   progress: Record<string, SubjectProgress>;
   tasks: StudyTask[];
   onTaskStatusChange: (index: number, status: "Done" | "Partial" | "Missed" | "Pending") => void;
-  streak: number;
+  hagguCoins: number;
   testCount: number;
   averageScore: number;
   totalChaptersDone: number;
@@ -23,7 +23,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   progress,
   tasks,
   onTaskStatusChange,
-  streak,
+  hagguCoins,
   testCount,
   averageScore,
   totalChaptersDone,
@@ -60,12 +60,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
-            title: "Day Streak",
-            value: streak,
-            subtitle: "Keep doing blocks!",
-            icon: <Flame className="h-6 w-6 text-orange-400" />,
-            badge: "Focused",
-            color: "border-orange-500/20 bg-orange-500/5 text-orange-400"
+            title: "Haggu Coins",
+            value: hagguCoins,
+            subtitle: "100% Mock AI Checks",
+            icon: <Coins className="h-6 w-6 text-amber-400" />,
+            badge: "Rare",
+            color: "border-amber-500/20 bg-amber-500/5 text-amber-400"
           },
           {
             title: "Tests Logged",
