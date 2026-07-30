@@ -596,6 +596,10 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
     }));
   };
 
+  const handleUpdateProfile = (updates: Partial<StudentProfile>) => {
+    setProfile(prev => prev ? { ...prev, ...updates } : null);
+  };
+
   const handleResetApp = async () => {
     {
       localStorage.removeItem(STORAGE_KEY);
@@ -1106,6 +1110,12 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                     profile={profile}
                     subjects={activeSubjects}
                     chapterMap={CHAPTER_MAP}
+                  />
+                ),
+                store: (
+                  <StoreView
+                    profile={profile}
+                    onUpdateProfile={handleUpdateProfile}
                   />
                 ),
 
