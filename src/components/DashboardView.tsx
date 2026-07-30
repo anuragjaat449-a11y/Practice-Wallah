@@ -1,13 +1,12 @@
 import React from "react";
-import { StudentProfile, Subject, SubjectProgress, StudyTask } from "../types";
+import { StudentProfile, Subject, SubjectProgress } from "../types";
 import { Award, Zap, BookOpen, Layers, ArrowRight, CheckCircle2, AlertCircle, HelpCircle, Flame, Coins } from "lucide-react";
 
 interface DashboardViewProps {
   profile: StudentProfile;
   subjects: Subject[];
   progress: Record<string, SubjectProgress>;
-  tasks: StudyTask[];
-  onTaskStatusChange: (index: number, status: "Done" | "Partial" | "Missed" | "Pending") => void;
+  dailyTargets: import('../types').DailyTargets;
   hagguCoins: number;
   testCount: number;
   averageScore: number;
@@ -21,8 +20,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   profile,
   subjects,
   progress,
-  tasks,
-  onTaskStatusChange,
+  dailyTargets,
   hagguCoins,
   testCount,
   averageScore,
@@ -217,73 +215,49 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
         <div className="flex items-center justify-between border-b border-white/5 pb-3">
           <div>
-            <h3 className="text-xl font-bold font-display text-white">Today's Study Schedule</h3>
-            <p className="text-xs text-[#91ab9d]">Mark daily blocks to power up your Day Streak</p>
+            <h3 className="text-xl font-bold font-display text-white">Today's Daily Targets</h3>
+            <p className="text-xs text-[#91ab9d]">Complete your mock and descriptive targets to gain XP</p>
           </div>
           <button
             onClick={() => onNavigate("timetable")}
-            className="group flex items-center gap-1.5 text-xs font-black text-blue-400 hover:underline"
+            className="group flex items-center gap-1.5 text-xs font-black text-blue-400 hover:underline cursor-pointer"
           >
-            Full Timetable
+            Manage Targets
             <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {tasks.map((task, i) => {
-            const subjectObj = subjects.find((s) => s.id === task.subject);
-            const badgeCode = subjectObj ? subjectObj.code : "FT";
-            const badgeName = subjectObj ? subjectObj.name : "Focus";
-
-            const statusColors = {
-              Done: "border-blue-500/30 bg-blue-500/5 text-blue-400",
-              Partial: "border-yellow-500/30 bg-yellow-500/5 text-yellow-400",
-              Missed: "border-red-500/30 bg-red-500/5 text-red-400",
-              Pending: "border-white/10 bg-white/5 text-white/70"
-            };
-
-            return (
-              <div
-                key={i}
-                className={`rounded-2xl border p-4 space-y-3 flex flex-col justify-between ${statusColors[task.status]}`}
-              >
-                <div className="flex items-start gap-3">
-                  <div className="h-10 w-10 shrink-0 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center font-black text-xs">
-                    {badgeCode}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-extrabold uppercase text-[#91ab9d]">
-                      {badgeName} · {task.time}
-                    </p>
-                    <h4 className="font-bold text-white text-sm leading-tight mt-0.5 line-clamp-2">
-                      {task.title}
-                    </h4>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-white/5 space-y-1.5">
-                  <p className="text-[10px] uppercase font-black tracking-widest text-[#91ab9d]/70 mb-1">
-                    Mark status:
-                  </p>
-                  <div className="grid grid-cols-3 gap-1">
-                    {(["Done", "Partial", "Missed"] as const).map((status) => (
-                      <button
-                        key={status}
-                        onClick={() => onTaskStatusChange(i, task.status === status ? "Pending" : status)}
-                        className={`rounded-lg py-1 px-1.5 text-xs font-extrabold transition-all border ${
-                          task.status === status
-                            ? "bg-blue-500 text-blue-950 border-emerald-neon shadow-sm"
-                            : "bg-white/5 text-white/60 hover:bg-white/10 border-white/5"
-                        }`}
-                      >
-                        {status}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Mock Tests Summary */}
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-4 flex flex-col justify-center">
+             <div className="flex justify-between items-center mb-2">
+                <span className="text-sm font-bold text-white">AI Mock Tests</span>
+                <span className="text-xs font-black text-blue-400">
+                  {dailyTargets.mockTests.completed} / {dailyTargets.mockTests.target}
+                </span>
               </div>
-            );
-          })}
+              <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-blue-500 transition-all" 
+                  style={{ width: `${Math.min(100, dailyTargets.mockTests.target > 0 ? (dailyTargets.mockTests.completed / dailyTargets.mockTests.target) * 100 : 0)}%` }} 
+                />
+              </div>
+          </div>
+          {/* Descriptive Tests Summary */}
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-4 flex flex-col justify-center">
+             <div className="flex justify-between items-center mb-2">
+                <span className="text-sm font-bold text-white">Descriptive Room</span>
+                <span className="text-xs font-black text-blue-400">
+                  {dailyTargets.descriptiveTests.completed} / {dailyTargets.descriptiveTests.target}
+                </span>
+              </div>
+              <div className="h-2 w-full bg-white/10 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-blue-500 transition-all" 
+                  style={{ width: `${Math.min(100, dailyTargets.descriptiveTests.target > 0 ? (dailyTargets.descriptiveTests.completed / dailyTargets.descriptiveTests.target) * 100 : 0)}%` }} 
+                />
+              </div>
+          </div>
         </div>
       </div>
     </div>

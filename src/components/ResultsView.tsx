@@ -13,6 +13,11 @@ interface ResultsViewProps {
 export function ResultsView({ profile, testHistory, subjects, onClearHistory }: ResultsViewProps) {
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isCooldown, setIsCooldown] = useState(false);
+  const triggerCooldown = () => {
+    setIsCooldown(true);
+    setTimeout(() => setIsCooldown(false), 5000);
+  };
   const [analysisReport, setAnalysisReport] = useState<any>(null);
 
   const handleDeepAnalyze = async () => {
@@ -36,6 +41,7 @@ export function ResultsView({ profile, testHistory, subjects, onClearHistory }: 
       alert("Failed to analyze results.");
     } finally {
       setIsAnalyzing(false);
+      triggerCooldown();
     }
   };
 
@@ -115,10 +121,10 @@ export function ResultsView({ profile, testHistory, subjects, onClearHistory }: 
               {testHistory.length > 0 && (
                 <button
                   onClick={handleDeepAnalyze}
-                  disabled={isAnalyzing}
+                  disabled={isAnalyzing || isCooldown}
                   className="h-10 px-4 rounded-xl bg-blue-500 text-xs font-black text-blue-950 hover:bg-blue-400 transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
                 >
-                  {isAnalyzing ? "Analyzing..." : "Deep Analyze"}
+                  {isAnalyzing ? "Analyzing..." : isCooldown ? "Wait (5s)..." : "Deep Analyze"}
                 </button>
               )}
               <div className="w-px h-10 bg-white/10"></div>

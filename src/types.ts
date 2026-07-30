@@ -23,11 +23,10 @@ export interface SubjectProgress {
   score: number;
 }
 
-export interface StudyTask {
-  subject: string;
-  title: string;
-  time: string;
-  status: "Pending" | "Done" | "Partial" | "Missed";
+export interface DailyTargets {
+  mockTests: { target: number; completed: number; claimed: boolean };
+  descriptiveTests: { target: number; completed: number; claimed: boolean };
+  date: string;
 }
 
 export interface TestRecord {
@@ -123,4 +122,28 @@ export interface CustomMockMistake {
   subjectId: string;
   chapterName: string;
   mistakeType?: "Conceptual" | "Calculation Error" | "Careless";
+}
+
+export interface MultiplayerPlayer {
+  id: string;
+  name: string;
+  score: number;
+  ready: boolean;
+  isHost: boolean;
+  classLevel?: string;
+  hasFinished: boolean;
+}
+
+export interface MultiplayerRoom {
+  id?: string;
+  code: string;
+  hostId: string;
+  status: "waiting" | "playing" | "finished";
+  players: MultiplayerPlayer[];
+  subject: string;
+  chapters: string[];
+  classLevel: string; // the class level of the room
+  questionCount?: number;
+  questions?: AIQuestion[];
+  winnerId?: string;
 }

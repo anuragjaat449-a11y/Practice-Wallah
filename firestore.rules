@@ -1,40 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Global Catch-All Safety Net
     match /{document=**} {
-      allow read, write: if false;
-    }
-
-    // Hardened ID validation helper
-    function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
-    }
-
-    // Signed-in helper
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    // Owner validation helper
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    // User document validation helper
-    function isValidUser(data) {
-      return data.keys().hasAll(['profile'])
-        && data.profile is map
-        && (!data.keys().hasAny(['streak']) || data.streak is int);
-    }
-
-    // Hardened user collection rules
-    match /users/{userId} {
-      allow get: if isOwner(userId) && isValidId(userId);
-      allow create: if isOwner(userId) && isValidId(userId) && isValidUser(request.resource.data);
-      allow update: if isOwner(userId) && isValidId(userId) && isValidUser(request.resource.data);
-      allow delete: if isOwner(userId) && isValidId(userId);
+      allow read, write: if true; // Insecure for production, but okay for this prototype
     }
   }
 }

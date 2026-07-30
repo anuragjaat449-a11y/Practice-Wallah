@@ -3,7 +3,6 @@ import {
   StudentProfile,
   Subject,
   SubjectProgress,
-  StudyTask,
   TestRecord,
   Flashcard,
   ErrorLogItem,
@@ -18,19 +17,21 @@ import {
   INITIAL_FORMULAS,
   INITIAL_FLASHCARDS,
   INITIAL_ERRORS,
-  INITIAL_TASKS,
+  INITIAL_DAILY_TARGETS,
   INITIAL_TESTS,
 } from "./utils/initialData";
 
 import { DashboardView } from "./components/DashboardView";
-import { TimetableView } from "./components/TimetableView";
+import { DailyTargetsView } from "./components/DailyTargetsView";
 import { ChaptersView } from "./components/ChaptersView";
 import { PracticeView } from "./components/PracticeView";
 import { FocusView } from "./components/FocusView";
 import { ErrorsView } from "./components/ErrorsView";
 import { TutorView } from "./components/TutorView";
+import { MultiplayerView } from "./components/MultiplayerView";
 import { AnalyticsView } from "./components/AnalyticsView";
 import { SettingsView } from "./components/SettingsView";
+import { StoreView } from "./components/StoreView";
 import { SubjectiveView } from "./components/SubjectiveView";
 import { NotesView } from "./components/NotesView";
 import { ResultsView } from "./components/ResultsView";
@@ -80,7 +81,11 @@ export default function App() {
 
   const [progress, setProgress] = useState<Record<string, SubjectProgress>>({});
   const [chaptersState, setChaptersState] = useState<Record<string, Record<string, boolean>>>({});
-  const [tasks, setTasks] = useState<StudyTask[]>([]);
+  const [dailyTargets, setDailyTargets] = useState<import('./types').DailyTargets>({
+    mockTests: { target: 0, completed: 0, claimed: false },
+    descriptiveTests: { target: 0, completed: 0, claimed: false },
+    date: new Date().toISOString().split('T')[0]
+  });
   const [testHistory, setTestHistory] = useState<TestRecord[]>([]);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [errors, setErrors] = useState<ErrorLogItem[]>([]);
@@ -148,7 +153,15 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
     setProgress(initialProgress);
     setChaptersState(initialChapters);
     setFormulas(initialFormulas);
-    setTasks(saved.tasks || INITIAL_TASKS.today);
+    
+    // Check if daily targets need a reset for a new day
+    let loadedTargets = saved.dailyTargets || INITIAL_DAILY_TARGETS;
+    const today = new Date().toISOString().split('T')[0];
+    if (loadedTargets.date !== today) {
+      loadedTargets = { ...INITIAL_DAILY_TARGETS, date: today };
+    }
+    setDailyTargets(loadedTargets);
+    
     setTestHistory(saved.testHistory || INITIAL_TESTS);
     setFlashcards(saved.flashcards || INITIAL_FLASHCARDS);
     setErrors(saved.errors || INITIAL_ERRORS);
@@ -202,8 +215,9 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                 profile,
                 progress: saved.progress || {},
                 chaptersState: saved.chaptersState || {},
-                tasks: saved.tasks || [],
+                dailyTargets: saved.dailyTargets || INITIAL_DAILY_TARGETS,
                 testHistory: saved.testHistory || [],
+                flashcards: saved.flashcards || [],
                 errors: saved.errors || [],
                 formulas: saved.formulas || {},
                 chats: saved.chats || [],
@@ -246,8 +260,9 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
         selectedSubjectId,
         progress,
         chaptersState,
-        tasks,
+        dailyTargets,
         testHistory,
+        flashcards,
         errors,
         formulas,
         chats,
@@ -273,8 +288,9 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
     selectedSubjectId,
     progress,
     chaptersState,
-    tasks,
+    dailyTargets,
     testHistory,
+    flashcards,
     errors,
     formulas,
     chats,
@@ -378,19 +394,23 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
 
   // --- Handlers for sub-components state bindings ---
 
-  const handleTaskStatusChange = (index: number, status: StudyTask["status"]) => {
-    setTasks((prev) => {
-      const next = [...prev];
-      if (next[index].status !== "Done" && status === "Done") {
-        window.dispatchEvent(new CustomEvent('awardXP', { detail: { amount: 50 } })); // 50 XP for a task
-      }
-      next[index] = { ...next[index], status };
-      return next;
-    });
+  const handleUpdateDailyTargets = (newTargets: import('./types').DailyTargets) => {
+    setDailyTargets(newTargets);
   };
 
-  const handleAddTask = (task: StudyTask) => {
-    setTasks((prev) => [...prev, task]);
+  const handleClaimXP = (type: "mockTests" | "descriptiveTests") => {
+    setDailyTargets((prev) => ({
+      ...prev,
+      [type]: { ...prev[type], claimed: true }
+    }));
+    window.dispatchEvent(new CustomEvent('awardXP', { detail: { amount: type === "mockTests" ? 200 : 300 } }));
+  };
+
+  const handleTestCompleted = (type: "mockTests" | "descriptiveTests") => {
+    setDailyTargets((prev) => ({
+      ...prev,
+      [type]: { ...prev[type], completed: prev[type].completed + 1 }
+    }));
   };
 
   const handleToggleChapter = (subId: string, chapterName: string) => {
@@ -587,8 +607,9 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
             profile: null,
             progress: {},
             chaptersState: {},
-            tasks: [],
+            dailyTargets: INITIAL_DAILY_TARGETS,
             testHistory: [],
+            flashcards: [],
             errors: [],
             formulas: {},
             chats: [],
@@ -599,7 +620,8 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
               sessions: 0,
               mode: "Focus",
             },
-            chapterNotes: {}
+            chapterNotes: {},
+            customMockMistakes: []
           });
           await signOut(auth);
         } catch (e) {
@@ -611,12 +633,11 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
       setProfile(null);
       setProgress({});
       setChaptersState({});
-      setTasks([]);
+      setDailyTargets(INITIAL_DAILY_TARGETS);
       setTestHistory([]);
       setErrors([]);
       setFormulas({});
       setChats([]);
-      setStreak(0);
       setFocus({ total: 1500, left: 1500, sessions: 0, mode: "Focus" });
       setChapterNotes({});
       setPage("dashboard");
@@ -672,6 +693,8 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
     { id: "errors", label: "Error Log", code: "EL" },
     { id: "tutor", label: "AI Tutor", code: "AI" },
     { id: "analytics", label: "Analytics", code: "AN" },
+    { id: "multiplayer", label: "Multiplayer Room", code: "MP" },
+    { id: "store", label: "Haggu Store", code: "HS" },
     { id: "settings", label: "Settings", code: "ST" },
   ];
 
@@ -965,8 +988,7 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                     profile={profile}
                     subjects={activeSubjects}
                     progress={progress}
-                    tasks={tasks}
-                    onTaskStatusChange={handleTaskStatusChange}
+                    dailyTargets={dailyTargets}
                     hagguCoins={profile.hagguCoins || 0}
                     testCount={testHistory.length}
                     averageScore={avgTestScore}
@@ -977,11 +999,10 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                   />
                 ),
                 timetable: (
-                  <TimetableView
-                    subjects={activeSubjects}
-                    tasks={tasks}
-                    onAddTask={handleAddTask}
-                    onTaskStatusChange={handleTaskStatusChange}
+                  <DailyTargetsView
+                    targets={dailyTargets}
+                    onUpdateTargets={handleUpdateDailyTargets}
+                    onClaimXP={handleClaimXP}
                   />
                 ),
                 chapters: (
@@ -1008,6 +1029,7 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                     onAddCustomMockMistake={handleAddCustomMockMistake}
                     onClearCustomMockMistakes={handleClearCustomMockMistakes}
                     onAddError={handleAddErrorLog}
+                    onTestCompleted={() => handleTestCompleted('mockTests')}
                   />
                 ),
                 subjective: (
@@ -1016,6 +1038,7 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                     subjects={activeSubjects}
                     chapterMap={CHAPTER_MAP}
                     onSaveFormula={handleAddFormula}
+                    onTestCompleted={() => handleTestCompleted('descriptiveTests')}
                   />
                 ),
                 notes: (
@@ -1078,6 +1101,14 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                     isLoading={isChatLoading}
                   />
                 ),
+                multiplayer: (
+                  <MultiplayerView
+                    profile={profile}
+                    subjects={activeSubjects}
+                    chapterMap={CHAPTER_MAP}
+                  />
+                ),
+
                 analytics: (
                   <AnalyticsView
                     subjects={activeSubjects}

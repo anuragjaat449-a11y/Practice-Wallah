@@ -1,4 +1,4 @@
-import { Subject, Flashcard, ErrorLogItem, StudyTask, TestRecord } from "../types";
+import { Subject, Flashcard, ErrorLogItem, TestRecord } from "../types";
 
 export const DEFAULT_SUBJECT_SETS: Record<string, Subject[]> = {
   class9: [
@@ -72,5 +72,9 @@ export const CHAPTER_MAP: Record<string, string[]> = {
 export const INITIAL_FORMULAS: Record<string, string[]> = {};
 export const INITIAL_FLASHCARDS: Flashcard[] = [];
 export const INITIAL_ERRORS: ErrorLogItem[] = [];
-export const INITIAL_TASKS: Record<string, StudyTask[]> = {};
+export const INITIAL_DAILY_TARGETS: import('../types').DailyTargets = {
+  mockTests: { target: 0, completed: 0, claimed: false },
+  descriptiveTests: { target: 0, completed: 0, claimed: false },
+  date: new Date().toISOString().split('T')[0]
+};
 export const INITIAL_TESTS: TestRecord[] = [];

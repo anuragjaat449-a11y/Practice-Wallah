@@ -3,14 +3,28 @@ import path from "path";
 import dotenv from "dotenv";
 import { GoogleGenAI, Type } from "@google/genai";
 import { createServer as createViteServer } from "vite";
+import rateLimit from "express-rate-limit";
 
 dotenv.config();
 
 const app = express();
+app.set("trust proxy", 1);
 const PORT = 3000;
 
 // Set up server-side JSON parsing
-app.use(express.json());
+app.use(express.json({ limit: "50mb" }));
+
+// Rate limiter for Gemini API to prevent abuse and API key exhaustion
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute window
+  max: 20, // limit each IP to 20 requests per windowMs
+  message: { error: "Too many requests from this IP, please try again after a minute." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Apply rate limiter to all API routes
+app.use("/api/", apiLimiter);
 
 // Initialize Gemini API securely with GoogleGenAI SDK
 // Make sure to add User-Agent header as required by guidelines
@@ -383,21 +397,22 @@ Be encouraging, academic, and direct. Avoid generic filler. If they ask for a pl
 // Endpoint: Generate highly customized MCQ quiz questions
 app.post("/api/gemini/quiz", async (req, res) => {
   try {
-    const { classLevel, board, subject, chapter, previousQuestions } = req.body;
+    const { classLevel, board, subject, chapter, previousQuestions, count } = req.body;
+    const numQuestions = count || 10;
 
     const systemInstruction = `You are a curriculum expert and Board Exam question paper designer for Class ${classLevel || "12"} (${board || "CBSE"}).
-Generate 10 highly relevant, concept-checking Previous Year Multiple Choice Questions (MCQs) for the subject "${subject || "Science"}" and the topic/chapter "${chapter || "General Recall"}".
+Generate ${numQuestions} highly relevant, concept-checking Previous Year Multiple Choice Questions (MCQs) for the subject "${subject || "Science"}" and the topic/chapter "${chapter || "General Recall"}".
 Each question MUST have exactly 4 distinct and plausible options, the correct answer index (0-3), and a clear academic explanation explaining why the correct option is right and others are wrong.
-The response MUST adhere strictly to the JSON schema specified, providing an array of 10 questions.\n${board === "State Board" ? "CRITICAL: You MUST translate the questions, options, and explanations into Hindi Language." : ""}`;
+The response MUST adhere strictly to the JSON schema specified, providing an array of ${numQuestions} questions.\n${board === "State Board" ? "CRITICAL: You MUST translate the questions, options, and explanations into Hindi Language." : ""}`;
 
-    let userPrompt = `Generate 10 challenging but fair board-level Previous Year MCQs for Subject: ${subject}, Chapter/Topic: ${chapter}.${board === "State Board" ? " Generate all content in HINDI." : ""}`;
+    let userPrompt = `Generate ${numQuestions} challenging but fair board-level Previous Year MCQs for Subject: ${subject}, Chapter/Topic: ${chapter}.${board === "State Board" ? " Generate all content in HINDI." : ""}`;
     
     if (previousQuestions && previousQuestions.length > 0) {
       userPrompt += `\n\nCRITICAL: DO NOT repeat or rephrase any of the following questions that the user has already answered:\n`;
       previousQuestions.forEach((q: string, i: number) => {
         userPrompt += `- ${q}\n`;
       });
-      userPrompt += `Ensure your 10 new questions are completely fresh and cover different concepts within the chapter.`;
+      userPrompt += `Ensure your ${numQuestions} new questions are completely fresh and cover different concepts within the chapter.`;
     }
 
     const response = await generateContentWithRetry({

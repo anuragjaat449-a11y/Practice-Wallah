@@ -33,7 +33,9 @@ import {
   HelpCircle,
   AlertCircle,
   ArrowRight,
-  BookMarked
+  BookMarked,
+  Maximize2,
+  Minimize2
 } from "lucide-react";
 
 interface PracticeViewProps {
@@ -47,6 +49,7 @@ interface PracticeViewProps {
   onAddCustomMockMistake: (mistake: Omit<CustomMockMistake, "id" | "timestamp">) => void;
   onClearCustomMockMistakes: () => void;
   onAddError: (error: Omit<ErrorLogItem, "id">) => void;
+  onTestCompleted?: () => void;
 }
 
 export const PracticeView: React.FC<PracticeViewProps> = ({
@@ -60,6 +63,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   onAddCustomMockMistake,
   onClearCustomMockMistakes,
   onAddError,
+  onTestCompleted,
 }) => {
   const [activeTab, setActiveTab] = useSessionState<"ai_generated" | "custom_mock">("pv_activeTab", "ai_generated");
   
@@ -67,8 +71,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [selectedSub, setSelectedSub] = useSessionState("pv_selectedSub", subjects[0]?.id || "physics");
   const [selectedChapters, setSelectedChapters] = useSessionState<string[]>("pv_selectedChapters", [chapterMap[selectedSub]?.[0] || ""]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isCooldown, setIsCooldown] = useState(false);
+  const triggerCooldown = () => {
+    setIsCooldown(true);
+    setTimeout(() => setIsCooldown(false), 5000);
+  };
   const [rapidFireMode, setRapidFireMode] = useState(false);
   const [timeLeft, setTimeLeft] = useState(10);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [timeSpent, setTimeSpent] = useState<number[]>([]);
   const timerRef = React.useRef<NodeJS.Timeout | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -157,6 +167,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       setFeedback("Failed to load questions from Gemini. Please try again!");
     } finally {
       setIsLoading(false);
+      triggerCooldown();
     }
   };
 
@@ -171,7 +182,8 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     
     if (isCorrect) {
       playSound("correct");
-      awardXP(20); // 20 XP for correct
+      const xpEarned = rapidFireMode ? 40 : 20;
+      awardXP(xpEarned); 
     } else {
       playSound("wrong");
     }
@@ -184,11 +196,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     setQuestions(newQuestions);
 
     const allAnswered = newQuestions.every(q => q.answeredIndex !== undefined);
-    if (allAnswered && newQuestions.length >= 10) {
-      const allCorrect = newQuestions.every(q => q.answeredIndex === q.correctIndex);
-      if (allCorrect) {
-        awardHagguCoins(1);
-        playSound("levelUp"); // or some other grand sound
+    if (allAnswered) {
+      onTestCompleted?.();
+      if (newQuestions.length >= 10) {
+        const allCorrect = newQuestions.every(q => q.answeredIndex === q.correctIndex);
+        if (allCorrect) {
+          awardHagguCoins(1);
+          playSound("levelUp"); // or some other grand sound
+        }
       }
     }
 
@@ -289,6 +304,7 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
       setFeedback(err.message || "Failed to parse questions text. Try again!");
     } finally {
       setIsLoading(false);
+      triggerCooldown();
     }
   };
 
@@ -335,6 +351,7 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
       setEvaluationResult(data);
 
       awardXP(data.overallScore * parsedQuestions.length); // e.g. up to 1000 XP
+      onTestCompleted?.();
 
       if (parsedQuestions.length >= 10 && data.overallScore === 100) {
         awardHagguCoins(1);
@@ -377,6 +394,7 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
       setFeedback(err.message || "Failed to check mock test carefully. Please retry!");
     } finally {
       setIsEvaluating(false);
+      triggerCooldown();
     }
   };
 
@@ -484,16 +502,16 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
                     onClick={() => setRapidFireMode(!rapidFireMode)}
                     className={`inline-flex h-9 items-center gap-2 rounded-xl px-4 text-xs font-bold border transition-colors ${rapidFireMode ? 'bg-amber-500/20 border-amber-500/50 text-amber-400' : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'}`}
                   >
-                    <Zap className="w-4 h-4" /> Rapid Fire (10s)
+                    <Zap className="w-4 h-4" /> Rapid Fire (10s, 2x XP)
                   </button>
                 </div>
                 <button
                   onClick={handleGenerateQuestion}
-                disabled={isLoading || selectedChapters.length === 0}
+                disabled={isLoading || isCooldown || selectedChapters.length === 0}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer active:scale-95 transition-transform"
               >
                 <Sparkles className="h-5 w-5" />
-                {isLoading ? "Generating with Gemini..." : "Generate Custom Board MCQs"}
+                {isLoading ? "Generating with Gemini..." : isCooldown ? "Cooldown (5s)..." : "Generate Custom Board MCQs"}
               </button>
             </div>
 
@@ -517,8 +535,46 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
 
             {/* Display active question card */}
             {currentQuestion && (
-              <div className="rounded-3xl border border-white/20 bg-[#0c1c18] p-6 shadow-float space-y-5 animate-in fade-in zoom-in-95">
-                <div className="flex items-center justify-between border-b border-white/5 pb-3">
+              <div className={isFullscreen ? "fixed inset-0 z-[100] bg-slate-950 p-6 md:p-12 overflow-y-auto flex flex-col space-y-6" : "space-y-6"}>
+                <div className={`flex items-center gap-2 justify-center flex-wrap px-4 ${isFullscreen ? "max-w-4xl mx-auto w-full" : ""}`}>
+                  <button
+                    onClick={() => setIsFullscreen(!isFullscreen)}
+                    className="mr-auto inline-flex h-10 px-4 items-center justify-center rounded-xl bg-white/5 text-white/70 hover:bg-white/10 hover:text-white transition-colors border border-white/10 font-bold text-xs cursor-pointer gap-2"
+                    title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+                  >
+                    {isFullscreen ? <><Minimize2 className="h-4 w-4" /> Exit Fullscreen</> : <><Maximize2 className="h-4 w-4" /> Full Screen</>}
+                  </button>
+                  
+                  {questions.map((q, idx) => {
+                    const isAnswered = q.answeredIndex !== undefined;
+                    const isCorrect = q.answeredIndex === q.correctIndex;
+                    let statusColor = "bg-white/10 text-white/50 border-white/5 hover:bg-white/20";
+                    
+                    if (isAnswered) {
+                       if (isCorrect) {
+                         statusColor = "bg-blue-600/20 text-blue-400 border-blue-500/30";
+                       } else {
+                         statusColor = "bg-red-500/20 text-red-400 border-red-500/30";
+                       }
+                    } else if (idx === currentQuestionIndex) {
+                       statusColor = "bg-white/20 text-white border-blue-400 ring-2 ring-blue-500/50 ring-offset-1 ring-offset-slate-900";
+                    }
+              
+                    return (
+                      <button 
+                        key={idx} 
+                        onClick={() => setCurrentQuestionIndex(idx)} 
+                        className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-xs font-bold border transition-all cursor-pointer ${statusColor}`}
+                      >
+                        {isAnswered ? (isCorrect ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />) : idx + 1}
+                      </button>
+                    );
+                  })}
+                  <div className="ml-auto w-[124px] hidden md:block"></div> {/* Spacer for symmetry */}
+                </div>
+
+                <div className={`rounded-3xl border border-white/20 bg-[#0c1c18] p-6 shadow-float space-y-5 animate-in fade-in zoom-in-95 ${isFullscreen ? "max-w-4xl mx-auto w-full flex-1" : ""}`}>
+                  <div className="flex items-center justify-between border-b border-white/5 pb-3">
                   <span className="inline-flex items-center gap-1 rounded-full bg-blue-600/10 px-2.5 py-0.5 text-xs font-black text-blue-400 uppercase tracking-wider">
                     {subjects.find((s) => s.id === currentQuestion.subject)?.name} · Topic Quiz
                   </span>
@@ -624,6 +680,7 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
                   </div>
                 )}
               </div>
+              </div>
             )}
 
             {!currentQuestion && !isLoading && (
@@ -723,11 +780,11 @@ D) Farad/meter
 
                 <button
                   onClick={handleParseCustomQuestions}
-                  disabled={isLoading || !pastedQuestions.trim()}
+                  disabled={isLoading || isCooldown || !pastedQuestions.trim()}
                   className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-400 text-sm font-black text-amber-950 shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer active:scale-95 transition-transform"
                 >
                   <Sparkles className="h-5 w-5" />
-                  {isLoading ? "AI Formatting Paper..." : "Format Questions & Start Test"}
+                  {isLoading ? "AI Formatting Paper..." : isCooldown ? "Cooldown (5s)..." : "Format Questions & Start Test"}
                 </button>
               </div>
             )}
@@ -843,7 +900,7 @@ D) Farad/meter
 
                 <button
                   onClick={handleEvaluateCustomMockTest}
-                  disabled={isEvaluating || !pastedAnswerKey.trim()}
+                  disabled={isEvaluating || isCooldown || !pastedAnswerKey.trim()}
                   className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer active:scale-95 transition-transform"
                 >
                   {isEvaluating ? (
@@ -851,6 +908,8 @@ D) Farad/meter
                       <RefreshCw className="h-5 w-5 animate-spin" />
                       Carefully Checking Mock Test...
                     </>
+                  ) : isCooldown ? (
+                    "Cooldown (5s)..."
                   ) : (
                     <>
                       <CheckCircle2 className="h-5 w-5" />

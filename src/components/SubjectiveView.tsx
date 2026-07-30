@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Subject, StudentProfile } from "../types";
-import { BookOpen, Sparkles, Trophy, CheckCircle2, AlertTriangle, Eye, EyeOff, Save, FileText, Star, ArrowRight } from "lucide-react";
+import { BookOpen, Sparkles, Trophy, CheckCircle2, AlertTriangle, Eye, EyeOff, Save, FileText, Star, ArrowRight, Maximize2, Minimize2 } from "lucide-react";
 import { playSound } from "../lib/audio";
 import { awardXP } from "../lib/xp";
 
@@ -9,6 +9,7 @@ interface SubjectiveViewProps {
   subjects: Subject[];
   chapterMap: Record<string, string[]>;
   onSaveFormula: (subjectId: string, formulaText: string) => void;
+  onTestCompleted?: () => void;
 }
 
 interface SubjectiveQuestion {
@@ -31,10 +32,17 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
   subjects,
   chapterMap,
   onSaveFormula,
+  onTestCompleted,
 }) => {
   const [selectedSub, setSelectedSub] = useState(subjects[0]?.id || "physics");
   const [selectedChapters, setSelectedChapters] = useState<string[]>([chapterMap[selectedSub]?.[0] || ""]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isCooldown, setIsCooldown] = useState(false);
+  const triggerCooldown = () => {
+    setIsCooldown(true);
+    setTimeout(() => setIsCooldown(false), 5000);
+  };
   const [isGrading, setIsGrading] = useState(false);
   
   const [activeQuestion, setActiveQuestion] = useState<SubjectiveQuestion | null>(null);
@@ -104,6 +112,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
       console.log("Failed to load subjective question. Please try again!");
     } finally {
       setIsLoading(false);
+      triggerCooldown();
     }
   };
 
@@ -139,11 +148,13 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
       } else {
         playSound("wrong");
       }
+      onTestCompleted?.();
     } catch (err) {
       console.error(err);
       console.log("Failed to evaluate answer. Please try again!");
     } finally {
       setIsGrading(false);
+      triggerCooldown();
     }
   };
 
@@ -155,26 +166,47 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
   const currentChapters = chapterMap[selectedSub] || [];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      
-      {/* Left side: Selector controls and subjective question paper stage */}
-      <div className="lg:col-span-7 space-y-6">
+    <div className={isFullscreen ? "fixed inset-0 z-[100] bg-slate-950 p-6 md:p-12 overflow-y-auto" : "contents"}>
+      {isFullscreen && (
+        <div className="flex justify-start mb-6 max-w-[1400px] mx-auto">
+          <button
+            onClick={() => setIsFullscreen(false)}
+            className="inline-flex h-10 px-4 items-center justify-center rounded-xl bg-white/5 text-white/70 hover:bg-white/10 hover:text-white transition-colors border border-white/10 font-bold text-xs cursor-pointer gap-2"
+          >
+            <Minimize2 className="h-4 w-4" /> Exit Fullscreen
+          </button>
+        </div>
+      )}
+      <div className={`grid grid-cols-1 lg:grid-cols-12 gap-6 ${isFullscreen ? "max-w-[1400px] mx-auto w-full" : ""}`}>
         
-        {/* Setup Card */}
-        <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/15 px-3 py-1 text-xs font-black text-blue-400 uppercase tracking-wider">
-              📝 Subjective Answer Practice
-            </span>
-            <h3 className="text-2xl font-black font-display text-white mt-1">
-              Descriptive Writing Room
-            </h3>
-            <p className="text-xs text-[#91ab9d]">
-              Write subjective 3/5 mark answers. Gemini will critique keyword alignment and grade your draft against strict Board criteria!
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Left side: Selector controls and subjective question paper stage */}
+        <div className="lg:col-span-7 space-y-6">
+          
+          {/* Setup Card */}
+          <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/15 px-3 py-1 text-xs font-black text-blue-400 uppercase tracking-wider">
+                  📝 Subjective Answer Practice
+                </span>
+                <h3 className="text-2xl font-black font-display text-white mt-1">
+                  Descriptive Writing Room
+                </h3>
+                <p className="text-xs text-[#91ab9d]">
+                  Write subjective 3/5 mark answers. Gemini will critique keyword alignment and grade your draft against strict Board criteria!
+                </p>
+              </div>
+              {!isFullscreen && (
+                <button
+                  onClick={() => setIsFullscreen(true)}
+                  className="shrink-0 inline-flex h-9 px-3 items-center justify-center rounded-xl bg-white/5 text-white/70 hover:bg-white/10 hover:text-white transition-colors border border-white/10 font-bold text-xs cursor-pointer gap-2"
+                >
+                  <Maximize2 className="h-4 w-4" /> Full Screen
+                </button>
+              )}
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-bold text-[#91ab9d] uppercase">Target Subject</label>
               <select
@@ -210,11 +242,11 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
 
           <button
             onClick={handleGenerateQuestion}
-            disabled={isLoading || isGrading || selectedChapters.length === 0}
+            disabled={isLoading || isGrading || isCooldown || selectedChapters.length === 0}
             className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 cursor-pointer active:scale-95 transition-transform"
           >
             <Sparkles className="h-5 w-5" />
-            {isLoading ? "Curating descriptive question..." : "Generate Subjective Question"}
+            {isLoading ? "Curating descriptive question..." : isCooldown ? "Cooldown (5s)..." : "Generate Subjective Question"}
           </button>
         </div>
 
@@ -329,11 +361,11 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
             </div>
             <button
               type="submit"
-              disabled={isGrading || !studentAnswer.trim()}
+              disabled={isGrading || isCooldown || !studentAnswer.trim()}
               className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 cursor-pointer active:scale-95 transition-transform"
             >
               <Trophy className="h-5 w-5 animate-bounce" />
-              {isGrading ? "Grading draft with Board Criteria..." : "Submit Answer for Board Grading"}
+              {isGrading ? "Grading draft with Board Criteria..." : isCooldown ? "Cooldown (5s)..." : "Submit Answer for Board Grading"}
             </button>
           </form>
         )}
@@ -458,9 +490,8 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
             </ul>
           </div>
         )}
-
       </div>
-
+      </div>
     </div>
   );
 };
