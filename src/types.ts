@@ -109,6 +109,7 @@ export interface AIQuestion {
   subject: string;
   chapter: string;
   answeredIndex?: number;
+  hint?: string;
 }
 
 export interface CustomMockMistake {
@@ -132,6 +133,8 @@ export interface MultiplayerPlayer {
   isHost: boolean;
   classLevel?: string;
   hasFinished: boolean;
+  subject?: string;
+  chapter?: string;
 }
 
 export interface MultiplayerRoom {
@@ -140,10 +143,10 @@ export interface MultiplayerRoom {
   hostId: string;
   status: "waiting" | "playing" | "finished";
   players: MultiplayerPlayer[];
-  subject: string;
-  chapters: string[];
+  subject?: string;
+  chapters?: string[];
   classLevel: string; // the class level of the room
   questionCount?: number;
-  questions?: AIQuestion[];
+  playerQuestions?: Record<string, AIQuestion[]>;
   winnerId?: string;
 }

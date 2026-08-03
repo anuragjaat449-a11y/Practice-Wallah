@@ -34,6 +34,51 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
 
   // Play state
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [myQuestions, setMyQuestions] = useState<AIQuestion[] | null>(null);
+  const [usedHint, setUsedHint] = useState(false);
+  const [timeLeft, setTimeLeft] = useState<number | null>(null);
+  
+  const currentPlayer = room?.players.find(p => p.id === playerId);
+  const isHost = room?.hostId === playerId;
+  
+  // Auto-start check
+  useEffect(() => {
+    if (room?.status === "waiting" && room.players.length >= 1 && room.players.every(p => p.ready)) {
+      if (room.hostId === playerId) {
+        updateDoc(doc(db, "rooms", room.code), { status: "playing" });
+      }
+    }
+  }, [room?.status, room?.players, room?.code, room?.hostId, playerId]);
+
+  // Fetch local questions
+  useEffect(() => {
+    if (room?.status === "playing" && !myQuestions && currentPlayer && !currentPlayer.hasFinished) {
+      const fetchMyQuestions = async () => {
+        setIsLoading(true);
+        try {
+          const response = await fetch("/api/gemini/quiz", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              classLevel: currentPlayer.classLevel,
+              board: profile?.board || "CBSE",
+              subject: subjects.find(s => s.id === currentPlayer.subject)?.name,
+              chapter: currentPlayer.chapter,
+              count: room.questionCount || 10
+            })
+          });
+          const data = await response.json();
+          if (data.questions) {
+            setMyQuestions(data.questions.slice(0, room.questionCount || 10));
+          }
+        } catch(e) {
+          console.error(e);
+        }
+        setIsLoading(false);
+      }
+      fetchMyQuestions();
+    }
+  }, [room?.status, room?.players, playerId, myQuestions, profile, subjects, room?.questionCount]);
 
   useEffect(() => {
     if (!roomCode || !room) return;
@@ -57,10 +102,12 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
       id: playerId,
       name: profile.name,
       score: 0,
-      ready: true,
+      ready: false,
       isHost: true,
       classLevel: profile.classLevel,
-      hasFinished: false
+      hasFinished: false,
+      subject: subjects[0]?.id || "",
+      chapter: chapterMap[subjects[0]?.id || ""]?.[0] || ""
     };
 
     const newRoom: MultiplayerRoom = {
@@ -68,8 +115,6 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
       hostId: playerId,
       status: "waiting",
       players: [newPlayer],
-      subject: selectedSub,
-      chapters: [selectedChapter],
       classLevel: profile.classLevel,
       questionCount
     };
@@ -107,10 +152,12 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
               id: playerId,
               name: profile.name,
               score: 0,
-              ready: true,
+              ready: false,
               isHost: false,
               classLevel: profile.classLevel,
-              hasFinished: false
+              hasFinished: false,
+              subject: subjects[0]?.id || "",
+              chapter: chapterMap[subjects[0]?.id || ""]?.[0] || ""
            };
            
            await updateDoc(roomRef, {
@@ -148,10 +195,12 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
               id: playerId,
               name: profile.name,
               score: 0,
-              ready: true,
+              ready: false,
               isHost: false,
               classLevel: profile.classLevel,
-              hasFinished: false
+              hasFinished: false,
+              subject: subjects[0]?.id || "",
+              chapter: chapterMap[subjects[0]?.id || ""]?.[0] || ""
           };
           
           const existingPlayer = roomData.players.find(p => p.id === playerId);
@@ -177,42 +226,81 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
     setIsLoading(false);
   };
 
-  const handleStartGame = async () => {
-    if (!room || room.hostId !== playerId) return;
+  const handleToggleReady = async () => {
+    if (!room) return;
     setIsLoading(true);
-    
-    // Generate questions via API
     try {
-      const response = await fetch("/api/gemini/quiz", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          classLevel: room.classLevel,
-          board: profile?.board || "CBSE",
-          subject: subjects.find(s => s.id === room.subject)?.name,
-          chapter: room.chapters[0],
-          count: room.questionCount || 10
-        })
+      const updatedPlayers = room.players.map(p => {
+        if (p.id === playerId) {
+          return {
+            ...p,
+            ready: true,
+            subject: selectedSub,
+            chapter: selectedChapter
+          };
+        }
+        return p;
       });
-      
-      const data = await response.json();
-      if (data.questions && data.questions.length > 0) {
-        // Take only 5 for quick multiplayer
-        const qList = data.questions.slice(0, room.questionCount || 10);
-        await updateDoc(doc(db, "rooms", room.code), {
-          status: "playing",
-          questions: qList
-        });
-      }
+
+      await updateDoc(doc(db, "rooms", room.code), {
+        players: updatedPlayers
+      });
     } catch(e) {
       console.error(e);
     }
     setIsLoading(false);
   };
 
+  useEffect(() => {
+    if (room?.status === "playing" && timeLeft === null && myQuestions) {
+      let minutes = 5;
+      if (room.questionCount === 30) minutes = 15;
+      if (room.questionCount === 50) minutes = 30;
+      setTimeLeft(minutes * 60);
+    }
+  }, [room?.status, room?.questionCount, timeLeft, myQuestions]);
+
+  useEffect(() => {
+    if (timeLeft !== null && timeLeft > 0 && room?.status === "playing" && !currentPlayer?.hasFinished) {
+      const timer = setInterval(() => {
+        setTimeLeft(prev => prev !== null && prev > 0 ? prev - 1 : 0);
+      }, 1000);
+      return () => clearInterval(timer);
+    } else if (timeLeft === 0 && room?.status === "playing" && !currentPlayer?.hasFinished) {
+      // Auto-submit if time runs out
+      const handleTimeout = async () => {
+        if (!room) return;
+        const updatedPlayers = room.players.map(p => {
+          if (p.id === playerId) {
+            return { ...p, hasFinished: true };
+          }
+          return p;
+        });
+        await updateDoc(doc(db, "rooms", room.code), { players: updatedPlayers });
+        
+        const allFinished = updatedPlayers.every(p => p.hasFinished);
+        if (allFinished) {
+          let maxScore = -1;
+          let winnerId = "";
+          updatedPlayers.forEach(p => {
+             if (p.score > maxScore) {
+               maxScore = p.score;
+               winnerId = p.id;
+             }
+          });
+          await updateDoc(doc(db, "rooms", room.code), {
+            status: "finished",
+            winnerId
+          });
+        }
+      };
+      handleTimeout();
+    }
+  }, [timeLeft, room?.status, currentPlayer?.hasFinished, room?.code, room?.players, playerId]);
+
   const handleAnswer = async (idx: number) => {
-    if (!room || !room.questions) return;
-    const currentQ = room.questions[currentQuestionIndex];
+    if (!room || !myQuestions) return;
+    const currentQ = myQuestions[currentQuestionIndex];
     const isCorrect = currentQ.correctIndex === idx;
     
     if (isCorrect) {
@@ -221,12 +309,11 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
       playSound("wrong");
     }
 
-    const newScore = isCorrect ? 10 : 0;
+    const newScore = isCorrect ? (usedHint ? 5 : 10) : 0; // Half marks if hint used
     
-    // Update local and remote
     const updatedPlayers = room.players.map(p => {
       if (p.id === playerId) {
-        const isFinishing = currentQuestionIndex === room.questions!.length - 1;
+        const isFinishing = currentQuestionIndex === myQuestions.length - 1;
         return {
           ...p,
           score: p.score + newScore,
@@ -240,13 +327,13 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
       players: updatedPlayers
     });
 
-    if (currentQuestionIndex < room.questions.length - 1) {
+    if (currentQuestionIndex < myQuestions.length - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
+      setUsedHint(false); // Reset hint for next question
     } else {
-      // Check if all finished
+      // Finished
       const allFinished = updatedPlayers.every(p => p.hasFinished);
       if (allFinished) {
-        // Determine winner
         let maxScore = -1;
         let winnerId = "";
         updatedPlayers.forEach(p => {
@@ -354,48 +441,17 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
         {isCreating && (
           <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md animate-in slide-in-from-top-4">
             <h3 className="text-lg font-bold text-white mb-4">Room Configuration</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-1">
-                <label className="text-xs font-bold text-[#91ab9d] uppercase">Target Subject</label>
-                <select
-                  value={selectedSub}
-                  onChange={(e) => {
-                    setSelectedSub(e.target.value);
-                    setSelectedChapter(chapterMap[e.target.value]?.[0] || "");
-                  }}
-                  className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-blue-500 focus:outline-none"
-                >
-                  {subjects.map((sub) => (
-                    <option key={sub.id} value={sub.id}>
-                      {sub.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-[#91ab9d] uppercase">Target Chapter</label>
-                <select
-                  value={selectedChapter}
-                  onChange={(e) => setSelectedChapter(e.target.value)}
-                  className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-blue-500 focus:outline-none"
-                >
-                  {(chapterMap[selectedSub] || []).map((ch) => (
-                    <option key={ch} value={ch}>
-                      {ch}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1 md:col-span-2">
-                <label className="text-xs font-bold text-[#91ab9d] uppercase">Number of Questions</label>
+                <label className="text-xs font-bold text-[#91ab9d] uppercase">Number of Questions (Time Limit)</label>
                 <select
                   value={questionCount}
                   onChange={(e) => setQuestionCount(Number(e.target.value))}
                   className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-blue-500 focus:outline-none"
                 >
-                  <option value={10}>10 Questions</option>
-                  <option value={30}>30 Questions</option>
-                  <option value={50}>50 Questions</option>
+                  <option value={10}>10 Questions (5 Mins)</option>
+                  <option value={30}>30 Questions (15 Mins)</option>
+                  <option value={50}>50 Questions (30 Mins)</option>
                 </select>
               </div>
             </div>
@@ -413,8 +469,6 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
     );
   }
 
-  const currentPlayer = room.players.find(p => p.id === playerId);
-  const isHost = room.hostId === playerId;
 
   if (room.status === "waiting") {
     return (
@@ -426,9 +480,7 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
           <h1 className="text-5xl font-black font-mono text-white mt-4 tracking-widest">{room.code}</h1>
           <p className="text-sm text-[#91ab9d] mt-4">Share this code with your friends to let them join!</p>
           <div className="flex items-center justify-center gap-2 mt-2 text-xs font-bold text-amber-400">
-             <span>Subject: {subjects.find(s=>s.id === room.subject)?.name}</span>
-             <span>·</span>
-             <span>Chapter: {room.chapters[0]}</span>
+             <span>Questions: {room.questionCount}</span>
           </div>
         </div>
 
@@ -441,35 +493,90 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
                   <div className="h-8 w-8 bg-blue-500/20 text-blue-400 rounded-lg flex items-center justify-center font-bold">
                     {p.name.charAt(0).toUpperCase()}
                   </div>
-                  <span className="text-white font-bold text-sm">{p.name}</span>
-                  {p.id === room.hostId && (
-                     <span className="text-[10px] bg-amber-400/20 text-amber-400 px-2 py-0.5 rounded uppercase font-black tracking-wider">Host</span>
+                  <div className="flex flex-col text-left">
+                    <div className="flex items-center gap-2">
+                      <span className="text-white font-bold text-sm">{p.name}</span>
+                      {p.id === room.hostId && (
+                         <span className="text-[10px] bg-amber-400/20 text-amber-400 px-2 py-0.5 rounded uppercase font-black tracking-wider">Host</span>
+                      )}
+                    </div>
+                    {p.subject && <span className="text-[10px] text-[#91ab9d]">{subjects.find(s=>s.id === p.subject)?.name} - {p.chapter}</span>}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-[#91ab9d]">Class {p.classLevel || "N/A"}</span>
+                  {p.ready ? (
+                    <span className="text-xs font-bold text-emerald-400 uppercase">Ready</span>
+                  ) : (
+                    <span className="text-xs font-bold text-[#91ab9d] uppercase">Selecting</span>
                   )}
                 </div>
-                <span className="text-xs text-[#91ab9d]">Class {p.classLevel || "N/A"}</span>
               </div>
             ))}
           </div>
         </div>
 
-        {isHost ? (
-          <button
-            onClick={handleStartGame}
-            disabled={isLoading || room.players.length < 1}
-            className="w-full h-12 bg-blue-500 text-blue-950 font-black rounded-xl shadow-neon flex items-center justify-center gap-2 hover:-translate-y-0.5 transition-transform"
-          >
-            {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Start Match"}
-          </button>
+        {currentPlayer && !currentPlayer.ready ? (
+          <div className="space-y-4 text-left p-4 bg-slate-900/40 rounded-2xl border border-white/10">
+            <h4 className="text-sm font-bold text-white mb-2">Select Your Syllabus</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-[#91ab9d] uppercase">Subject</label>
+                <select
+                  value={selectedSub}
+                  onChange={(e) => {
+                    setSelectedSub(e.target.value);
+                    setSelectedChapter(chapterMap[e.target.value]?.[0] || "");
+                  }}
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-xs text-white focus:border-blue-500 focus:outline-none"
+                >
+                  {subjects.map((sub) => (
+                    <option key={sub.id} value={sub.id}>{sub.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold text-[#91ab9d] uppercase">Chapter</label>
+                <select
+                  value={selectedChapter}
+                  onChange={(e) => setSelectedChapter(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-xs text-white focus:border-blue-500 focus:outline-none"
+                >
+                  {(chapterMap[selectedSub] || []).map((ch) => (
+                    <option key={ch} value={ch}>{ch}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <button
+              onClick={handleToggleReady}
+              disabled={isLoading}
+              className="w-full h-12 bg-emerald-500 text-emerald-950 font-black rounded-xl shadow-neon flex items-center justify-center gap-2 hover:-translate-y-0.5 transition-transform"
+            >
+              {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "I'm Ready!"}
+            </button>
+          </div>
         ) : (
-          <div className="h-12 flex items-center justify-center text-sm font-bold text-[#91ab9d] animate-pulse">
-            Waiting for host to start...
+          <div className="h-12 flex flex-col items-center justify-center text-sm font-bold text-amber-400 animate-pulse mt-4">
+            <span>You are ready!</span>
+            <span className="text-[#91ab9d] text-xs font-normal">Waiting for all players to be ready...</span>
           </div>
         )}
       </div>
     );
   }
 
-  if (room.status === "playing" && room.questions) {
+  if (room.status === "playing") {
+    if (!myQuestions) {
+      return (
+        <div className="flex flex-col items-center justify-center p-12 text-center h-[50vh]">
+          <Loader2 className="h-10 w-10 text-blue-500 animate-spin mb-4" />
+          <h2 className="text-xl font-bold text-white">Generating your unique question paper...</h2>
+          <p className="text-sm text-[#91ab9d] mt-2">Customizing questions for {subjects.find(s=>s.id === currentPlayer?.subject)?.name} - {currentPlayer?.chapter}</p>
+        </div>
+      );
+    }
+
     if (currentPlayer?.hasFinished) {
       return (
         <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-12 shadow-float backdrop-blur-md text-center max-w-2xl mx-auto space-y-6">
@@ -490,15 +597,22 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
       )
     }
 
-    const q = room.questions[currentQuestionIndex];
+    const q = myQuestions[currentQuestionIndex];
     
     return (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-5xl mx-auto">
         <div className="lg:col-span-8 space-y-6">
-          <div className="rounded-3xl border border-white/20 bg-[#0c1c18] p-6 shadow-float animate-in fade-in zoom-in-95">
+          <div className="rounded-3xl border border-white/20 bg-[#0c1c18] p-6 shadow-float animate-in fade-in zoom-in-95 relative overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/5 pb-3 mb-4">
-              <span className="text-xs font-black text-blue-400 uppercase">Question {currentQuestionIndex + 1} of {room.questions.length}</span>
-              <span className="text-xs text-amber-400 font-bold tracking-wider">Multiplayer Mode</span>
+              <span className="text-xs font-black text-blue-400 uppercase">Question {currentQuestionIndex + 1} of {myQuestions.length}</span>
+              <div className="flex items-center gap-4">
+                {timeLeft !== null && (
+                  <span className={`text-xs font-black tracking-wider ${timeLeft < 60 ? 'text-rose-500 animate-pulse' : 'text-amber-400'}`}>
+                    TIME: {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
+                  </span>
+                )}
+                <span className="text-xs text-amber-400 font-bold tracking-wider">Multiplayer</span>
+              </div>
             </div>
             
             <h4 className="text-xl md:text-2xl font-bold font-display text-white mb-6 leading-snug">
@@ -510,12 +624,30 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
                 <button
                   key={idx}
                   onClick={() => handleAnswer(idx)}
-                  className="p-4 rounded-xl border border-white/10 bg-white/5 text-left text-white hover:bg-white/10 hover:border-white/20 transition-all font-sans text-sm"
+                  className="p-4 rounded-xl border border-white/10 bg-white/5 text-left text-white hover:bg-white/10 hover:border-white/20 transition-all font-sans text-sm group"
                 >
-                  <strong className="text-blue-400 mr-2">{String.fromCharCode(65 + idx)}.</strong>
+                  <strong className="text-blue-400 mr-2 group-hover:text-blue-300">{String.fromCharCode(65 + idx)}.</strong>
                   {opt}
                 </button>
               ))}
+            </div>
+
+            {/* Hint Button */}
+            <div className="mt-6 pt-4 border-t border-white/5 flex justify-end">
+              {!usedHint ? (
+                <button
+                  onClick={() => setUsedHint(true)}
+                  className="px-4 py-2 bg-amber-400/10 text-amber-400 hover:bg-amber-400/20 rounded-lg text-xs font-bold transition-colors flex items-center gap-2"
+                >
+                  <Sparkles className="h-3 w-3" /> Reveal Hint (Half Marks if Correct)
+                </button>
+              ) : (
+                <div className="w-full p-4 bg-amber-400/10 border border-amber-400/20 rounded-xl text-sm text-amber-200">
+                  <strong className="text-amber-400 block mb-1">Hint:</strong>
+                  {q.hint || "Think carefully about the key concepts of this topic."}
+                  <div className="mt-2 text-[10px] uppercase font-black text-rose-400">Penalty applied: Correct answers now worth 5 pts.</div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -523,14 +655,17 @@ export const MultiplayerView: React.FC<MultiplayerViewProps> = ({ profile, subje
         <div className="lg:col-span-4 space-y-4">
           <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md">
             <h3 className="text-sm font-black text-white uppercase tracking-widest mb-4 flex items-center gap-2">
-              <Trophy className="h-4 w-4 text-amber-400" /> Leaderboard
+              <Trophy className="h-4 w-4 text-amber-400" /> Live Scores
             </h3>
             <div className="space-y-3">
               {[...room.players].sort((a,b)=>b.score - a.score).map((p, idx) => (
                 <div key={p.id} className="flex items-center justify-between bg-white/5 p-3 rounded-xl border border-white/5">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-black text-[#91ab9d] w-4">{idx + 1}.</span>
-                    <span className="text-sm font-bold text-white truncate max-w-[100px]">{p.name}</span>
+                    <div className="flex flex-col">
+                      <span className="text-sm font-bold text-white truncate max-w-[100px]">{p.name}</span>
+                      {p.hasFinished && <span className="text-[10px] text-emerald-400 font-bold uppercase">Finished</span>}
+                    </div>
                   </div>
                   <span className="text-sm font-black text-blue-400">{p.score} pts</span>
                 </div>
