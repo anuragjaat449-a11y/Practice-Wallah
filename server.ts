@@ -166,7 +166,8 @@ function fallbackQuiz(subject: string, chapter: string) {
         question: `What is the SI unit of electric dipole moment in ${chapter || "Physics"}?`,
         options: ["Coulomb-meter (C·m)", "Coulomb/meter (C/m)", "Farad-meter (F·m)", "Debye/meter"],
         correctIndex: 0,
-        explanation: "Electric dipole moment p = q * 2a. Hence, its standard SI unit is Coulomb-meter (C·m)."
+        explanation: "Electric dipole moment p = q * 2a. Hence, its standard SI unit is Coulomb-meter (C·m).",
+        hint: "Think about the basic formula or definition related to this concept."
       },
       {
         question: "Which of the following statements is correct regarding equipotential surfaces?",
@@ -177,13 +178,15 @@ function fallbackQuiz(subject: string, chapter: string) {
           "The potential is zero everywhere on the surface."
         ],
         correctIndex: 2,
-        explanation: "Since V is constant over an equipotential surface, dV = 0. Work done W = q * dV = 0."
+        explanation: "Since V is constant over an equipotential surface, dV = 0. Work done W = q * dV = 0.",
+        hint: "Think about the basic formula or definition related to this concept."
       },
       {
         question: "The resistance of a conductor is inversely proportional to:",
         options: ["Its length", "Its temperature", "Its cross-sectional area", "The applied potential"],
         correctIndex: 2,
-        explanation: "Resistance is given by R = ρ * L / A. Thus, it is inversely proportional to cross-sectional area A."
+        explanation: "Resistance is given by R = ρ * L / A. Thus, it is inversely proportional to cross-sectional area A.",
+        hint: "Think about the basic formula or definition related to this concept."
       }
     ];
   } else if (subLower.includes("chem")) {
@@ -192,13 +195,15 @@ function fallbackQuiz(subject: string, chapter: string) {
         question: "What is the coordination number of an atom in a body-centered cubic (BCC) crystal lattice?",
         options: ["4", "6", "8", "12"],
         correctIndex: 2,
-        explanation: "In a BCC lattice, each center atom is in contact with 8 corner atoms, making the coordination number 8."
+        explanation: "In a BCC lattice, each center atom is in contact with 8 corner atoms, making the coordination number 8.",
+        hint: "Think about the basic formula or definition related to this concept."
       },
       {
         question: "Which colligative property is most suitable for finding the molecular mass of sensitive polymers?",
         options: ["Osmotic pressure", "Relative lowering of vapor pressure", "Elevation in boiling point", "Depression in freezing point"],
         correctIndex: 0,
-        explanation: "Osmotic pressure is measured around room temperature and yields relatively large, precise heights for dilute solutes."
+        explanation: "Osmotic pressure is measured around room temperature and yields relatively large, precise heights for dilute solutes.",
+        hint: "Think about the basic formula or definition related to this concept."
       }
     ];
   } else {
@@ -207,7 +212,8 @@ function fallbackQuiz(subject: string, chapter: string) {
         question: `What is the most recommended study practice to build strong memory in ${chapter || "this topic"}?`,
         options: ["Passively highlighting text", "Rereading notes multiple times", "Active testing and mock practice", "Listening to lectures while sleeping"],
         correctIndex: 2,
-        explanation: "Scientific research shows active recall testing increases long-term retention by over 150% compared to passive reading."
+        explanation: "Scientific research shows active recall testing increases long-term retention by over 150% compared to passive reading.",
+        hint: "Think about the basic formula or definition related to this concept."
       }
     ];
   }
@@ -237,8 +243,10 @@ function fallbackDerivation(subject: string, chapter: string, concept: string) {
       { symbol: "R", meaning: "Electrical Resistance", standardSIUnit: "Ohm (Ω)" }
     ],
     derivationSteps: [
-      { stepNumber: 1, explanation: "Establish linear dependency of current on potential under steady physical parameters.", mathExpression: "I ∝ V" },
-      { stepNumber: 2, explanation: "Introduce electrical resistance as constant of proportionality.", mathExpression: "V = I * R" }
+      { stepNumber: 1, explanation: "Establish linear dependency of current on potential under steady physical parameters.",
+        hint: "Think about the basic formula or definition related to this concept.", mathExpression: "I ∝ V" },
+      { stepNumber: 2, explanation: "Introduce electrical resistance as constant of proportionality.",
+        hint: "Think about the basic formula or definition related to this concept.", mathExpression: "V = I * R" }
     ],
     practiceNumerical: {
       question: `Determine the potential difference required to run a current of 3.0 Amperes across a 15 Ohm resistor.`,
@@ -402,7 +410,7 @@ app.post("/api/gemini/quiz", async (req, res) => {
 
     const systemInstruction = `You are a curriculum expert and Board Exam question paper designer for Class ${classLevel || "12"} (${board || "CBSE"}).
 Generate ${numQuestions} highly relevant, concept-checking Previous Year Multiple Choice Questions (MCQs) for the subject "${subject || "Science"}" and the topic/chapter "${chapter || "General Recall"}".
-Each question MUST have exactly 4 distinct and plausible options, the correct answer index (0-3), and a clear academic explanation explaining why the correct option is right and others are wrong.
+Each question MUST have exactly 4 distinct and plausible options, the correct answer index (0-3), a helpful hint that guides the student, and a clear academic explanation explaining why the correct option is right and others are wrong.
 The response MUST adhere strictly to the JSON schema specified, providing an array of ${numQuestions} questions.\n${board === "State Board" ? "CRITICAL: You MUST translate the questions, options, and explanations into Hindi Language." : ""}`;
 
     let userPrompt = `Generate ${numQuestions} challenging but fair board-level Previous Year MCQs for Subject: ${subject}, Chapter/Topic: ${chapter}.${board === "State Board" ? " Generate all content in HINDI." : ""}`;
@@ -432,9 +440,10 @@ The response MUST adhere strictly to the JSON schema specified, providing an arr
                   question: { type: Type.STRING, description: "The question statement." },
                   options: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Exactly four distinct option choices." },
                   correctIndex: { type: Type.INTEGER, description: "The 0-based index of the correct option (0, 1, 2, or 3)." },
-                  explanation: { type: Type.STRING, description: "Detailed step-by-step academic explanation." }
+                  explanation: { type: Type.STRING, description: "Detailed step-by-step academic explanation." },
+                  hint: { type: Type.STRING, description: "A helpful, guiding hint that doesn't directly reveal the answer." }
                 },
-                required: ["question", "options", "correctIndex", "explanation"]
+                required: ["question", "options", "correctIndex", "explanation", "hint"]
               }
             }
           },

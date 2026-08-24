@@ -35,6 +35,7 @@ import { StoreView } from "./components/StoreView";
 import { SubjectiveView } from "./components/SubjectiveView";
 import { NotesView } from "./components/NotesView";
 import { ResultsView } from "./components/ResultsView";
+import { computeSpacedRevisionStats } from "./lib/spacedRevision";
 import { auth, db, doc, getDoc, setDoc, signOut } from "./lib/firebase";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { playSound } from "./lib/audio";
@@ -907,33 +908,45 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
             </div>
 
             <nav className="space-y-1">
-              {sidebarItems.map((item) => {
-                const isActive = page === item.id;
-                return (
-    <button
-      key={item.id}
-      onClick={() => {
-        setPage(item.id);
-        setIsSidebarOpen(false);
-      }}
-      className={`w-full h-11 rounded-xl flex items-center justify-between px-3 text-sm font-bold transition-all cursor-pointer ${
-        isActive
-          ? "bg-blue-600/10 text-blue-400 border border-blue-500/30 shadow-[inset_0_0_20px_rgba(59,130,246,0.1)]"
-          : "text-slate-400 hover:text-slate-200 border border-transparent"
-      }`}
-    >
-      <span className="flex items-center gap-2">
-        <span className={`text-[10px] font-black w-6 text-center rounded p-0.5 border font-mono transition-colors ${isActive ? "bg-blue-500/20 border-blue-500/30 text-blue-400" : "bg-white/5 border-white/10 text-slate-500"}`}>
-          {item.code}
-        </span>
-        {item.label}
-      </span>
-      {isActive && (
-        <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse shadow-[0_0_10px_rgba(59,130,246,1)]" />
-      )}
-    </button>
-  );
-              })}
+              {(() => {
+                const notesStats = computeSpacedRevisionStats(chapterNotes, CHAPTER_MAP);
+                const dueCount = notesStats.dueTodayCount + notesStats.overdueCount;
+                return sidebarItems.map((item) => {
+                  const isActive = page === item.id;
+                  const isNotes = item.id === "notes";
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setPage(item.id);
+                        setIsSidebarOpen(false);
+                      }}
+                      className={`w-full h-11 rounded-xl flex items-center justify-between px-3 text-sm font-bold transition-all cursor-pointer ${
+                        isActive
+                          ? "bg-blue-600/10 text-blue-400 border border-blue-500/30 shadow-[inset_0_0_20px_rgba(59,130,246,0.1)]"
+                          : "text-slate-400 hover:text-slate-200 border border-transparent"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className={`text-[10px] font-black w-6 text-center rounded p-0.5 border font-mono transition-colors ${isActive ? "bg-blue-500/20 border-blue-500/30 text-blue-400" : "bg-white/5 border-white/10 text-slate-500"}`}>
+                          {item.code}
+                        </span>
+                        {item.label}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {isNotes && dueCount > 0 && (
+                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">
+                            {dueCount} due
+                          </span>
+                        )}
+                        {isActive && (
+                          <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse shadow-[0_0_10px_rgba(59,130,246,1)]" />
+                        )}
+                      </div>
+                    </button>
+                  );
+                });
+              })()}
             </nav>
           </div>
 

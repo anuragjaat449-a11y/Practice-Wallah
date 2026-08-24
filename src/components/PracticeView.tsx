@@ -70,6 +70,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   // Subject & Chapter Selection (Shared)
   const [selectedSub, setSelectedSub] = useSessionState("pv_selectedSub", subjects[0]?.id || "physics");
   const [selectedChapters, setSelectedChapters] = useSessionState<string[]>("pv_selectedChapters", [chapterMap[selectedSub]?.[0] || ""]);
+  const [questionCount, setQuestionCount] = useSessionState<number>("pv_questionCount", 10);
   const [isLoading, setIsLoading] = useState(false);
   const [isCooldown, setIsCooldown] = useState(false);
   const triggerCooldown = () => {
@@ -142,6 +143,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           subject: subName,
           chapter: selectedChapters.join(", "),
           previousQuestions,
+          count: questionCount,
         }),
       });
 
@@ -209,7 +211,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
     onAddTestRecord({
       date: new Date().toISOString().slice(0, 10),
-      score: isCorrect ? 100 : 0,
+      score: isCorrect ? (currentQuestion.usedHint ? 50 : 100) : 0,
       subject: currentQuestion.subject,
       chapter: currentQuestion.chapter,
       questionText: currentQuestion.question,
@@ -255,12 +257,11 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
       setTimeLeft(10);
       timerRef.current = setInterval(() => {
         setTimeLeft(prev => {
-          if (prev <= 1) {
-            handleSelectOption(-1, true);
-            return 0;
+          if (prev > 1) {
+            playSound("tick");
+            return prev - 1;
           }
-          playSound("tick");
-          return prev - 1;
+          return 0;
         });
       }, 1000);
     }
@@ -268,6 +269,15 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [currentQuestionIndex, rapidFireMode, questions]);
+
+  React.useEffect(() => {
+    if (rapidFireMode && timeLeft === 0) {
+      const currentQuestion = questions[currentQuestionIndex];
+      if (currentQuestion && currentQuestion.answeredIndex === undefined) {
+        handleSelectOption(-1, true);
+      }
+    }
+  }, [timeLeft, rapidFireMode, currentQuestionIndex, questions]);
 
 
   // --- Custom Mock Test Handlers ---

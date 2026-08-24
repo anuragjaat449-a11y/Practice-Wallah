@@ -78,6 +78,23 @@ export interface FocusState {
   mode: "Focus" | "Break";
 }
 
+export interface PdfAttachment {
+  name: string;
+  size: number;
+  type: string;
+  uploadedAt: string;
+  dataUrl?: string;
+  pageCount?: number;
+}
+
+export interface RevisionHistoryItem {
+  date: string;
+  quality?: "easy" | "good" | "hard";
+  intervalDays?: number;
+  previousLevel?: number;
+  newLevel?: number;
+}
+
 export interface ChapterNote {
   subjectId: string;
   chapterName: string;
@@ -87,6 +104,13 @@ export interface ChapterNote {
   cheatSheet?: string;
   formulaVault?: string[];
   flashcards?: { id: string; front: string; back: string; known: boolean }[];
+  pdfAttachment?: PdfAttachment;
+  // Spaced revision fields
+  revisionLevel?: number; // 0 = unrevised, 1 = 1 day, 2 = 3 days, 3 = 7 days, 4 = 14 days, 5 = 30 days, 6 = 60 days (mastered)
+  lastRevisedAt?: string; // YYYY-MM-DD
+  nextRevisionDue?: string; // YYYY-MM-DD
+  revisionCount?: number;
+  revisionHistory?: RevisionHistoryItem[];
 }
 
 export interface AIPlanData {
@@ -110,6 +134,7 @@ export interface AIQuestion {
   chapter: string;
   answeredIndex?: number;
   hint?: string;
+  usedHint?: boolean;
 }
 
 export interface CustomMockMistake {
