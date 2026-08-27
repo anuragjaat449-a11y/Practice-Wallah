@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Subject, ChapterNote, PdfAttachment } from "../types";
+import { Subject, ChapterNote, PdfAttachment, StudentProfile } from "../types";
 import { 
   BookOpen, 
   Sparkles, 
@@ -33,7 +33,8 @@ import {
   ChevronRight,
   History,
   RotateCcw,
-  CheckCheck
+  CheckCheck,
+  Coins
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { PdfViewerModal } from "./PdfViewerModal";
@@ -52,12 +53,15 @@ import {
 } from "../lib/spacedRevision";
 import { playSound } from "../lib/audio";
 import { awardXP } from "../lib/xp";
+import { checkGenericAICost, AI_FEATURE_COSTS } from "../lib/coinEconomy";
 
 interface NotesViewProps {
   subjects: Subject[];
   chapterMap: Record<string, string[]>;
   chapterNotes: Record<string, ChapterNote>;
   onSaveChapterNote: (note: ChapterNote) => void;
+  profile?: StudentProfile | null;
+  onUpdateProfile?: (profile: StudentProfile) => void;
 }
 
 // Pre-cloned high-quality sample textbook notes for instant evaluation
@@ -72,7 +76,9 @@ export const NotesView: React.FC<NotesViewProps> = ({
   subjects, 
   chapterMap, 
   chapterNotes, 
-  onSaveChapterNote 
+  onSaveChapterNote,
+  profile,
+  onUpdateProfile
 }) => {
   const [selectedSub, setSelectedSub] = useState(subjects[0]?.id || "physics");
   const [selectedCh, setSelectedCh] = useState(chapterMap[selectedSub]?.[0] || "");
@@ -321,9 +327,18 @@ export const NotesView: React.FC<NotesViewProps> = ({
     showToast(`Revision logged! Next spaced review due in ${nextDays} days (${updated.nextRevisionDue}). +50 XP!`);
   };
 
-  // AI Generators
+  // AI Generators with Coin Economy
   const generateCheatSheet = async () => {
     if (!currentNote || !currentNote.noteContent) return;
+    
+    // Check coin balance (100 coins)
+    const access = checkGenericAICost(profile, AI_FEATURE_COSTS.notesCheatSheetCost, "AI Cheat Sheet");
+    if (!access.allowed) {
+      setGenerationError(access.message || "Insufficient 🐵 Coins for AI Cheat Sheet.");
+      playSound("wrong");
+      return;
+    }
+
     setIsGenerating(true);
     setGenerationError(null);
     try {
@@ -345,6 +360,15 @@ export const NotesView: React.FC<NotesViewProps> = ({
         cheatSheet: data.cheatSheet,
       };
       onSaveChapterNote(updatedNote);
+
+      // Deduct coins
+      if (profile && onUpdateProfile && access.cost > 0) {
+        onUpdateProfile({
+          ...profile,
+          hagguCoins: Math.max(0, (profile.hagguCoins || 0) - access.cost),
+        });
+      }
+      playSound("correct");
     } catch (err: any) {
       console.error(err);
       setGenerationError(err.message || "Failed to generate cheat sheet.");
@@ -355,6 +379,15 @@ export const NotesView: React.FC<NotesViewProps> = ({
 
   const generateFormulas = async () => {
     if (!currentNote || !currentNote.noteContent) return;
+    
+    // Check coin balance (80 coins)
+    const access = checkGenericAICost(profile, AI_FEATURE_COSTS.notesFormulaExtractionCost, "AI Formula Extraction");
+    if (!access.allowed) {
+      setGenerationError(access.message || "Insufficient 🐵 Coins for Formula Extraction.");
+      playSound("wrong");
+      return;
+    }
+
     setIsGenerating(true);
     setGenerationError(null);
     try {
@@ -376,6 +409,15 @@ export const NotesView: React.FC<NotesViewProps> = ({
         formulaVault: data.formulas,
       };
       onSaveChapterNote(updatedNote);
+
+      // Deduct coins
+      if (profile && onUpdateProfile && access.cost > 0) {
+        onUpdateProfile({
+          ...profile,
+          hagguCoins: Math.max(0, (profile.hagguCoins || 0) - access.cost),
+        });
+      }
+      playSound("correct");
     } catch (err: any) {
       console.error(err);
       setGenerationError(err.message || "Failed to extract formulas.");
@@ -386,6 +428,15 @@ export const NotesView: React.FC<NotesViewProps> = ({
 
   const generateFlashcards = async () => {
     if (!currentNote || !currentNote.noteContent) return;
+    
+    // Check coin balance (90 coins)
+    const access = checkGenericAICost(profile, AI_FEATURE_COSTS.notesFlashcardsCost, "AI Flashcards Generator");
+    if (!access.allowed) {
+      setGenerationError(access.message || "Insufficient 🐵 Coins for Flashcards Generator.");
+      playSound("wrong");
+      return;
+    }
+
     setIsGenerating(true);
     setGenerationError(null);
     try {
@@ -414,6 +465,15 @@ export const NotesView: React.FC<NotesViewProps> = ({
         flashcards: formattedFlashcards,
       };
       onSaveChapterNote(updatedNote);
+
+      // Deduct coins
+      if (profile && onUpdateProfile && access.cost > 0) {
+        onUpdateProfile({
+          ...profile,
+          hagguCoins: Math.max(0, (profile.hagguCoins || 0) - access.cost),
+        });
+      }
+      playSound("correct");
     } catch (err: any) {
       console.error(err);
       setGenerationError(err.message || "Failed to generate flashcards.");
@@ -1174,12 +1234,17 @@ export const NotesView: React.FC<NotesViewProps> = ({
                             Synthesize a dense, board-exam-styled Markdown outline of your custom note.
                           </p>
                         </div>
-                        <button
-                          onClick={generateCheatSheet}
-                          className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black uppercase shadow-[0_0_10px_rgba(59,130,246,0.3)] inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
-                        >
-                          <Sparkles className="h-4 w-4" /> Synthesize Cheat Sheet
-                        </button>
+                        <div className="flex flex-col items-center gap-2">
+                          <button
+                            onClick={generateCheatSheet}
+                            className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black uppercase shadow-[0_0_10px_rgba(59,130,246,0.3)] inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+                          >
+                            <Sparkles className="h-4 w-4" /> Synthesize Cheat Sheet
+                          </button>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                            <Coins className="w-3 h-3" /> Cost: 100 🐵 Coins
+                          </span>
+                        </div>
                       </div>
                     ) : (
                       <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-5 overflow-auto max-h-[350px] text-sm text-slate-300 leading-relaxed text-left prose prose-invert max-w-none">
@@ -1201,12 +1266,17 @@ export const NotesView: React.FC<NotesViewProps> = ({
                             Extract every mathematical or chemical relation found in your note for quick memorization.
                           </p>
                         </div>
-                        <button
-                          onClick={generateFormulas}
-                          className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black uppercase shadow-[0_0_10px_rgba(59,130,246,0.3)] inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
-                        >
-                          <Sparkles className="h-4 w-4" /> Extract Formulas
-                        </button>
+                        <div className="flex flex-col items-center gap-2">
+                          <button
+                            onClick={generateFormulas}
+                            className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black uppercase shadow-[0_0_10px_rgba(59,130,246,0.3)] inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+                          >
+                            <Sparkles className="h-4 w-4" /> Extract Formulas
+                          </button>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                            <Coins className="w-3 h-3" /> Cost: 80 🐵 Coins
+                          </span>
+                        </div>
                       </div>
                     ) : (
                       <div className="space-y-2">
@@ -1250,12 +1320,17 @@ export const NotesView: React.FC<NotesViewProps> = ({
                             Create active-recall cards testing information strictly contained within your note.
                           </p>
                         </div>
-                        <button
-                          onClick={generateFlashcards}
-                          className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black uppercase shadow-[0_0_10px_rgba(59,130,246,0.3)] inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
-                        >
-                          <Sparkles className="h-4 w-4" /> Create Flashcards
-                        </button>
+                        <div className="flex flex-col items-center gap-2">
+                          <button
+                            onClick={generateFlashcards}
+                            className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black uppercase shadow-[0_0_10px_rgba(59,130,246,0.3)] inline-flex items-center gap-1.5 cursor-pointer active:scale-95 transition-transform"
+                          >
+                            <Sparkles className="h-4 w-4" /> Create Flashcards
+                          </button>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                            <Coins className="w-3 h-3" /> Cost: 90 🐵 Coins
+                          </span>
+                        </div>
                       </div>
                     ) : (
                       <div className="space-y-4">

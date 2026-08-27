@@ -1,3 +1,23 @@
+export interface ActiveBooster {
+  id: string;
+  name: string;
+  multiplier: number;
+  expiresAt: number; // epoch timestamp ms
+}
+
+export interface UserInventory {
+  items: Record<string, number>; // itemId -> count
+  unlockedTitles: string[];
+  unlockedThemes: string[];
+  equippedTitle?: string;
+  equippedTheme?: string;
+  activeBoosters?: ActiveBooster[];
+  lastDailySpinDate?: string;
+  completedBounties?: Record<string, string>; // bountyId -> date string
+  redeemedCodes?: string[];
+  instagramGiftClaimed?: boolean;
+}
+
 export interface StudentProfile {
   name: string;
   classLevel: string;
@@ -7,7 +27,13 @@ export interface StudentProfile {
   xp?: number;
   level?: number;
   hagguCoins?: number;
-  theme?: "dark" | "light";
+  theme?: "dark" | "light" | "anime" | "diwali" | "rakshabandhan" | "matrix" | "synthwave" | "hologram";
+  inventory?: UserInventory;
+  equippedTitle?: string;
+  aiUsageStats?: {
+    mockTestsCount?: number;
+    descriptiveRoomCount?: number;
+  };
 }
 
 export interface Subject {

@@ -37,41 +37,69 @@ const ai = new GoogleGenAI({
   },
 });
 
-async function generateContentWithRetry(params: any, retries = 5) {
+async function generateContentWithRetry(params: any, retries = 2) {
   if (!process.env.GEMINI_API_KEY) {
     throw new Error("GEMINI_API_KEY environment variable is required. Please set it in the AI Studio Settings menu.");
   }
-  for (let i = 0; i < retries; i++) {
-    try {
-      return await ai.models.generateContent(params);
-    } catch (err: any) {
-      const errMsg = String(err.message || err.statusText || err.toString() || "").toLowerCase();
-      const isQuotaOrAuthError = 
-        errMsg.includes("429") ||
-        errMsg.includes("quota") ||
-        errMsg.includes("exhausted") ||
-        errMsg.includes("limit") ||
-        errMsg.includes("rate") ||
-        errMsg.includes("overloaded") ||
-        errMsg.includes("key") ||
-        errMsg.includes("unauthorized") ||
-        errMsg.includes("403") ||
-        errMsg.includes("401") ||
-        errMsg.includes("400");
 
-      if (isQuotaOrAuthError) {
-        console.warn("Detected fast-failing API quota/auth limit. Skipping retries to trigger fallback immediately.");
-        throw err;
-      }
+  const requestedModel = params.model || "gemini-3.7-flash";
+  const modelCascade: string[] = [];
 
-      if (i < retries - 1) {
-        console.warn(`API overloaded. Retrying ${i + 1}/${retries} in ${(i + 1) * 2}s...`);
-        await new Promise(res => setTimeout(res, (i + 1) * 2000));
-      } else {
-        throw err;
+  if (requestedModel === "gemini-3.7-flash") {
+    modelCascade.push("gemini-3.7-flash", "gemini-2.5-flash", "gemini-3.1-flash-lite");
+  } else if (requestedModel.includes("pro")) {
+    modelCascade.push(requestedModel, "gemini-2.5-pro", "gemini-3.7-flash", "gemini-2.5-flash");
+  } else {
+    modelCascade.push(requestedModel, "gemini-2.5-flash", "gemini-3.1-flash-lite");
+  }
+
+  // Remove duplicates while maintaining priority order
+  const uniqueModels = Array.from(new Set(modelCascade));
+
+  let lastError: any = null;
+
+  for (const model of uniqueModels) {
+    for (let attempt = 0; attempt < retries; attempt++) {
+      try {
+        const response = await ai.models.generateContent({
+          ...params,
+          model,
+        });
+        return response;
+      } catch (err: any) {
+        lastError = err;
+        const errMsg = String(err.message || err.statusText || err.toString() || "").toLowerCase();
+        const statusCode = err.status || err.code || err.statusCode || (err.error && err.error.code);
+
+        const isTemporarySpikeOrDemand =
+          statusCode === 503 ||
+          statusCode === 429 ||
+          statusCode === 500 ||
+          errMsg.includes("503") ||
+          errMsg.includes("high demand") ||
+          errMsg.includes("unavailable") ||
+          errMsg.includes("overloaded") ||
+          errMsg.includes("rate") ||
+          errMsg.includes("resource_exhausted") ||
+          errMsg.includes("quota");
+
+        if (isTemporarySpikeOrDemand) {
+          console.warn(`[Gemini AI] Model ${model} encountered load spike (status: ${statusCode}). Attempt ${attempt + 1}/${retries}.`);
+          if (attempt < retries - 1) {
+            await new Promise((res) => setTimeout(res, 800 * (attempt + 1)));
+            continue;
+          }
+          // On final attempt for this model, break out to try next model in cascade immediately
+          break;
+        }
+
+        // For non-retryable errors (e.g., bad schema or auth), continue to try next model or fail
+        break;
       }
     }
   }
+
+  throw lastError;
 }
 
 // Educational robust fallbacks when Gemini API hits Quota Exceeded (429) or other errors
@@ -355,7 +383,7 @@ function fallbackEvaluateMockTest(questions: any[], answers: any, answerKey: str
 
 
 // Endpoint: AI Chat Support with multi-model capability
-// Models supported: gemini-3.1-flash-lite (fast), gemini-3.6-flash (smart), gemini-3.1-pro-preview (reasoning)
+// Models supported: gemini-3.1-flash-lite (fast), gemini-3.7-flash (smart), gemini-3.1-pro-preview (reasoning)
 app.post("/api/gemini/chat", async (req, res) => {
   try {
     const { messages, model, classLevel, board, stream, currentSubject } = req.body;
@@ -364,7 +392,7 @@ app.post("/api/gemini/chat", async (req, res) => {
       return res.status(400).json({ error: "Invalid messages array." });
     }
 
-    const selectedModel = model || "gemini-3.6-flash";
+    const selectedModel = model || "gemini-3.7-flash";
 
     // System instruction explaining the AI Tutor's role and tone
     const systemInstruction = `You are "PW AI Tutor", a premium, friendly, highly capable, and encouraging academic mentor for Class ${classLevel || "12"} under the ${board || "CBSE"} board.
@@ -424,7 +452,7 @@ The response MUST adhere strictly to the JSON schema specified, providing an arr
     }
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
+      model: "gemini-3.7-flash",
       contents: userPrompt,
       config: {
         systemInstruction,
@@ -493,7 +521,7 @@ Review the student's mistake, explain it beautifully, and provide precise action
 Adhere strictly to the requested JSON schema.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
+      model: "gemini-3.7-flash",
       contents: prompt,
       config: {
         systemInstruction,
@@ -568,7 +596,7 @@ Provide a structured, weekly rhythm, focus strategies, and specific subject prio
 Generate a structured study roadmap and advice. Adhere strictly to the JSON schema provided.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
+      model: "gemini-3.7-flash",
       contents: prompt,
       config: {
         systemInstruction,
@@ -621,48 +649,98 @@ Generate a structured study roadmap and advice. Adhere strictly to the JSON sche
   }
 });
 
-// Endpoint: Generate subjective board-exam question
+// Endpoint: Generate subjective board-exam question(s)
 app.post("/api/gemini/subjective-question", async (req, res) => {
   try {
-    const { classLevel, board, subject, chapter } = req.body;
+    const { classLevel, board, subject, chapter, count } = req.body;
+    const numQuestions = count || 1;
 
-    const systemInstruction = `You are a CBSE and ICSE Senior Board Examiner and question paper curator.
+    if (numQuestions > 1) {
+      const systemInstruction = `You are a CBSE and ICSE Senior Board Examiner and question paper curator.
+Generate ${numQuestions} distinct, challenging, typical 3-mark or 5-mark subjective questions for Class ${classLevel || "12"} ${board || "CBSE"} in the subject "${subject || "Science"}", topic "${chapter || "General"}".
+Ensure each requires a descriptive or analytical response (with derivations, equations, or multi-step explanations).
+The response MUST fit the specified JSON schema strictly.\n${board === "State Board" ? "CRITICAL: You MUST generate the question statements, keywords, and guidelines entirely in Hindi." : ""}`;
+
+      const response = await generateContentWithRetry({
+        model: "gemini-3.7-flash",
+        contents: `Generate ${numQuestions} realistic 3-mark or 5-mark subjective board exam questions with answer guidelines for Class ${classLevel || "12"} ${board || "CBSE"}, Subject: ${subject}, Chapter: ${chapter}.`,
+        config: {
+          systemInstruction,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              questions: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    question: { type: Type.STRING, description: "The subjective question statement." },
+                    marks: { type: Type.INTEGER, description: "Marks allocated (either 3 or 5)." },
+                    keyExpectedKeywords: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING },
+                      description: "3 to 6 critical academic keywords or scientific terms that must be present in the student's response for full marks.",
+                    },
+                    idealGuidelines: {
+                      type: Type.STRING,
+                      description: "Structured guidelines or pointers explaining what a perfect response must include (e.g., state definitions, mention equations, specify SI units).",
+                    },
+                  },
+                  required: ["question", "marks", "keyExpectedKeywords", "idealGuidelines"],
+                },
+              },
+            },
+            required: ["questions"],
+          },
+        },
+      });
+
+      const responseText = response.text;
+      if (!responseText) {
+        throw new Error("No response from AI Examiner.");
+      }
+
+      res.json(JSON.parse(responseText.trim()));
+    } else {
+      const systemInstruction = `You are a CBSE and ICSE Senior Board Examiner and question paper curator.
 Generate a challenging, typical 3-mark or 5-mark subjective question for Class ${classLevel || "12"} ${board || "CBSE"} in the subject "${subject || "Science"}", topic "${chapter || "General"}".
 Ensure it requires a descriptive or analytical response (with derivations, equations, or multi-step explanations).
 The response MUST fit the specified JSON schema strictly.\n${board === "State Board" ? "CRITICAL: You MUST generate the question statement, keywords, and guidelines entirely in Hindi." : ""}`;
 
-    const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
-      contents: `Generate one realistic 3-mark or 5-mark subjective board exam question with answer guidelines for Class ${classLevel || "12"} ${board || "CBSE"}, Subject: ${subject}, Chapter: ${chapter}.`,
-      config: {
-        systemInstruction,
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            question: { type: Type.STRING, description: "The subjective question statement." },
-            marks: { type: Type.INTEGER, description: "Marks allocated (either 3 or 5)." },
-            keyExpectedKeywords: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-              description: "3 to 6 critical academic keywords or scientific terms that must be present in the student's response for full marks.",
+      const response = await generateContentWithRetry({
+        model: "gemini-3.7-flash",
+        contents: `Generate one realistic 3-mark or 5-mark subjective board exam question with answer guidelines for Class ${classLevel || "12"} ${board || "CBSE"}, Subject: ${subject}, Chapter: ${chapter}.`,
+        config: {
+          systemInstruction,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              question: { type: Type.STRING, description: "The subjective question statement." },
+              marks: { type: Type.INTEGER, description: "Marks allocated (either 3 or 5)." },
+              keyExpectedKeywords: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+                description: "3 to 6 critical academic keywords or scientific terms that must be present in the student's response for full marks.",
+              },
+              idealGuidelines: {
+                type: Type.STRING,
+                description: "Structured guidelines or pointers explaining what a perfect response must include (e.g., state definitions, mention equations, specify SI units).",
+              },
             },
-            idealGuidelines: {
-              type: Type.STRING,
-              description: "Structured guidelines or pointers explaining what a perfect response must include (e.g., state definitions, mention equations, specify SI units).",
-            },
+            required: ["question", "marks", "keyExpectedKeywords", "idealGuidelines"],
           },
-          required: ["question", "marks", "keyExpectedKeywords", "idealGuidelines"],
         },
-      },
-    });
+      });
 
-    const responseText = response.text;
-    if (!responseText) {
-      throw new Error("No response from AI Examiner.");
+      const responseText = response.text;
+      if (!responseText) {
+        throw new Error("No response from AI Examiner.");
+      }
+
+      res.json(JSON.parse(responseText.trim()));
     }
-
-    res.json(JSON.parse(responseText.trim()));
   } catch (err: any) {
     console.error("Subjective Question Error:", err);
     res.status(500).json({ error: err.message || "Failed to generate subjective question." });
@@ -687,7 +765,7 @@ Analyze the student's answer word-for-word. Check if key definitions, relations,
 Fill the JSON schema carefully with constructive remarks.\n${board === "State Board" ? "CRITICAL: You MUST write all constructive remarks, feedback, improvement tips, and the model topper answer entirely in Hindi." : ""}`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
+      model: "gemini-3.7-flash",
       contents: prompt,
       config: {
         systemInstruction,
@@ -732,7 +810,7 @@ Create an incredibly rich, high-yield single-page revision notes "cheat sheet" s
 Adhere strictly to the JSON schema.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
+      model: "gemini-3.7-flash",
       contents: `Generate revision cheatsheet details for Subject: ${subject}, Chapter/Topic: ${chapter}.`,
       config: {
         systemInstruction,
@@ -798,7 +876,7 @@ Provide step-by-step rigorous derivations, variable charts with standard SI unit
 Return the output strictly matching the requested JSON schema.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
+      model: "gemini-3.7-flash",
       contents: `Provide complete mathematical derivation details and a high-yield practice numerical for: "${concept}". Topic: ${chapter}, Subject: ${subject}.`,
       config: {
         systemInstruction,
@@ -881,7 +959,7 @@ Provide the official chapter/unit weightage blueprint, highest frequency questio
 Adhere strictly to the requested JSON schema structure.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
+      model: "gemini-3.7-flash",
       contents: `Provide syllabus board blueprint details for Class ${classLevel || "12"} ${board || "CBSE"}, Subject: ${subject}.`,
       config: {
         systemInstruction,
@@ -961,7 +1039,7 @@ ${noteContent}
 Generate a beautiful, comprehensive, exam-focused Markdown cheat sheet summarizing these notes. Include clear sub-headings, list points, and highlight critical equations.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
+      model: "gemini-3.7-flash",
       contents,
       config: {
         systemInstruction,
@@ -1002,7 +1080,7 @@ ${noteContent}
 """`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
+      model: "gemini-3.7-flash",
       contents,
       config: {
         systemInstruction,
@@ -1059,7 +1137,7 @@ ${noteContent}
 """`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
+      model: "gemini-3.7-flash",
       contents,
       config: {
         systemInstruction,
@@ -1116,7 +1194,7 @@ If it is a subjective, short-answer, or fill-in-the-blanks question without expl
 Return strictly valid JSON matching the schema.\n${board === "State Board" ? "CRITICAL: Since the board is State Board, you MUST translate all parsed question text and option texts into Hindi. Output everything in Hindi." : ""}`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
+      model: "gemini-3.7-flash",
       contents: `Parse the following question sheet:
 """
 ${questionsText}
@@ -1194,7 +1272,7 @@ ${answerKey}
 """`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.6-flash",
+      model: "gemini-3.7-flash",
       contents,
       config: {
         systemInstruction,
@@ -1260,7 +1338,7 @@ ${answerKey}
       const contents = `Test History Data:\n` + JSON.stringify(testHistory.slice(0, 50), null, 2);
 
       const response = await generateContentWithRetry({
-        model: "gemini-3.6-flash",
+        model: "gemini-3.7-flash",
         contents,
         config: {
           systemInstruction,

@@ -19,7 +19,8 @@ function useSessionState<T>(key: string, initialValue: T): [T, React.Dispatch<Re
 import { Subject, TestRecord, AIQuestion, CustomMockMistake, ErrorLogItem, StudentProfile } from "../types";
 import { playSound } from "../lib/audio";
 import { awardXP, awardHagguCoins } from "../lib/xp";
-import { Zap, Timer } from "lucide-react";
+import { checkMockTestAccess, AI_FEATURE_COSTS } from "../lib/coinEconomy";
+import { Zap, Timer, Coins } from "lucide-react";
 import { 
   BookOpen, 
   Sparkles, 
@@ -50,6 +51,7 @@ interface PracticeViewProps {
   onClearCustomMockMistakes: () => void;
   onAddError: (error: Omit<ErrorLogItem, "id">) => void;
   onTestCompleted?: () => void;
+  onUpdateProfile?: (profile: StudentProfile) => void;
 }
 
 export const PracticeView: React.FC<PracticeViewProps> = ({
@@ -64,6 +66,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   onClearCustomMockMistakes,
   onAddError,
   onTestCompleted,
+  onUpdateProfile,
 }) => {
   const [activeTab, setActiveTab] = useSessionState<"ai_generated" | "custom_mock">("pv_activeTab", "ai_generated");
   
@@ -83,6 +86,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [timeSpent, setTimeSpent] = useState<number[]>([]);
   const timerRef = React.useRef<NodeJS.Timeout | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [isFetchingMore, setIsFetchingMore] = useState(false);
 
   // --- TAB 1: AI Generated Quiz State ---
   const [questions, setQuestions] = useSessionState<AIQuestion[]>("pv_questions", []);
@@ -120,10 +124,36 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
   // Call server to generate on-demand custom boards-level MCQs
   const handleGenerateQuestion = async () => {
+    // Check free usage limits and coin balance
+    const access = checkMockTestAccess(profile);
+    if (!access.allowed) {
+      setFeedback(access.message || "Insufficient 🐵 Coins for AI Mock Test.");
+      playSound("wrong");
+      return;
+    }
+
     setIsLoading(true);
+    setIsFetchingMore(false);
     setQuestions([]);
     setCurrentQuestionIndex(0);
     setFeedback(null);
+
+    // Apply coin deduction & update usage stats
+    if (profile && onUpdateProfile) {
+      const currentUsed = profile.aiUsageStats?.mockTestsCount || 0;
+      const newCoins = !access.isFree
+        ? Math.max(0, (profile.hagguCoins || 0) - access.cost)
+        : (profile.hagguCoins || 0);
+
+      onUpdateProfile({
+        ...profile,
+        hagguCoins: newCoins,
+        aiUsageStats: {
+          ...profile.aiUsageStats,
+          mockTestsCount: currentUsed + 1,
+        },
+      });
+    }
 
     const subName = subjects.find((s) => s.id === selectedSub)?.name || "Science";
     
@@ -133,7 +163,10 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       .map((t) => t.questionText)
       .slice(-50);
 
+    const initialBatchCount = Math.min(3, questionCount);
+
     try {
+      // First API Call: Fetch initial 3 questions for fast display (~1-2s wait time)
       const response = await fetch("/api/gemini/quiz", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -143,7 +176,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           subject: subName,
           chapter: selectedChapters.join(", "),
           previousQuestions,
-          count: questionCount,
+          count: initialBatchCount,
         }),
       });
 
@@ -153,22 +186,63 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
       const data = await response.json();
       if (data.questions && data.questions.length > 0) {
-        setQuestions(data.questions.map((q: any) => ({
+        const initialQuestions = data.questions.map((q: any) => ({
           question: q.question,
           options: q.options,
           correctIndex: q.correctIndex,
           explanation: q.explanation,
           subject: selectedSub,
           chapter: selectedChapters.join(", "),
-        })));
+        }));
+
+        setQuestions(initialQuestions);
+        setIsLoading(false); // User can immediately begin solving Question 1!
+
+        // If user requested more than 3 questions, fetch remaining in background
+        if (questionCount > initialBatchCount) {
+          setIsFetchingMore(true);
+          const updatedPrevious = [
+            ...previousQuestions,
+            ...initialQuestions.map((q: any) => q.question)
+          ];
+
+          fetch("/api/gemini/quiz", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              classLevel: profile?.classLevel || "12",
+              board: profile?.board || "CBSE",
+              subject: subName,
+              chapter: selectedChapters.join(", "),
+              previousQuestions: updatedPrevious,
+              count: questionCount - initialBatchCount,
+            }),
+          })
+            .then((res) => res.json())
+            .then((moreData) => {
+              if (moreData.questions && moreData.questions.length > 0) {
+                const moreQuestions = moreData.questions.map((q: any) => ({
+                  question: q.question,
+                  options: q.options,
+                  correctIndex: q.correctIndex,
+                  explanation: q.explanation,
+                  subject: selectedSub,
+                  chapter: selectedChapters.join(", "),
+                }));
+                setQuestions((prev) => [...prev, ...moreQuestions]);
+              }
+            })
+            .catch((e) => console.error("Error fetching remaining questions in background:", e))
+            .finally(() => setIsFetchingMore(false));
+        }
       } else {
         throw new Error("No questions returned.");
       }
     } catch (err: any) {
       console.error(err);
       setFeedback("Failed to load questions from Gemini. Please try again!");
-    } finally {
       setIsLoading(false);
+    } finally {
       triggerCooldown();
     }
   };
@@ -186,6 +260,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       playSound("correct");
       const xpEarned = rapidFireMode ? 40 : 20;
       awardXP(xpEarned); 
+      awardHagguCoins(3); // +3 Haggu Coins on every right MCQ
     } else {
       playSound("wrong");
     }
@@ -200,12 +275,10 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     const allAnswered = newQuestions.every(q => q.answeredIndex !== undefined);
     if (allAnswered) {
       onTestCompleted?.();
-      if (newQuestions.length >= 10) {
-        const allCorrect = newQuestions.every(q => q.answeredIndex === q.correctIndex);
-        if (allCorrect) {
-          awardHagguCoins(1);
-          playSound("levelUp"); // or some other grand sound
-        }
+      const allCorrect = newQuestions.every(q => q.answeredIndex === q.correctIndex);
+      if (allCorrect) {
+        awardHagguCoins(50); // +50 Haggu Coins for perfect score (all answers correct)
+        playSound("levelUp");
       }
     }
 
@@ -363,8 +436,13 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
       awardXP(data.overallScore * parsedQuestions.length); // e.g. up to 1000 XP
       onTestCompleted?.();
 
-      if (parsedQuestions.length >= 10 && data.overallScore === 100) {
-        awardHagguCoins(1);
+      const correctCount = data.results.filter((r: any) => r.isCorrect).length;
+      if (correctCount > 0) {
+        awardHagguCoins(correctCount * 3); // 3 Haggu Coins per correct answer
+      }
+
+      if (data.overallScore === 100) {
+        awardHagguCoins(50); // 50 Haggu Coins for perfect score (all answers correct)
         playSound("levelUp");
       }
 
@@ -418,6 +496,7 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
 
   const currentQuestion = questions[currentQuestionIndex];
   const currentChapters = chapterMap[selectedSub] || [];
+  const mockAccess = checkMockTestAccess(profile);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -461,17 +540,47 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
         {activeTab === "ai_generated" && (
           <div className="space-y-6">
             <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-600/10 px-3 py-1 text-xs font-black text-blue-400 uppercase tracking-wider">
-                  ✨ Adaptive AI Mock Generator
-                </span>
-                <h3 className="text-2xl font-black font-display text-white mt-1">
-                  Test Prep Practice Room
-                </h3>
-                <p className="text-xs text-[#91ab9d]">
-                  Target any specific chapter! Gemini will instantly create high-quality board-level MCQs.
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-600/10 px-3 py-1 text-xs font-black text-blue-400 uppercase tracking-wider">
+                    ✨ Adaptive AI Mock Generator
+                  </span>
+                  <h3 className="text-2xl font-black font-display text-white mt-1">
+                    Test Prep Practice Room
+                  </h3>
+                  <p className="text-xs text-[#91ab9d]">
+                    Target any specific chapter! Gemini will instantly create high-quality board-level MCQs.
+                  </p>
+                </div>
+
+                {/* AI Mock Test Pricing & Free Limit Status Badge */}
+                <div className={`shrink-0 px-3 py-1.5 rounded-2xl border flex items-center gap-2 ${
+                  mockAccess.isFree
+                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                    : "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                }`}>
+                  <Coins className="w-4 h-4 text-amber-400 shrink-0" />
+                  <div className="text-[11px] leading-tight">
+                    <span className="font-black block">
+                      {mockAccess.isFree
+                        ? `🎁 ${mockAccess.freeUsesRemaining}/5 Free Uses Left`
+                        : "💎 Cost: 50 🐵 Coins"}
+                    </span>
+                    <span className="text-[10px] opacity-75">
+                      Coins: {profile?.hagguCoins || 0}
+                    </span>
+                  </div>
+                </div>
               </div>
+
+              {feedback && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-200">
+                  <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="flex-1">
+                    <p>{feedback}</p>
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">

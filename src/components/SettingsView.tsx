@@ -11,8 +11,18 @@ import {
   UserPlus, 
   LogOut, 
   RefreshCw, 
-  AlertTriangle 
+  AlertTriangle,
+  Gift,
+  Sparkles,
+  CheckCircle2,
+  KeyRound,
+  Coins,
+  MessageCircle,
+  Instagram,
+  ExternalLink,
+  Award
 } from "lucide-react";
+import { playSound } from "../lib/audio";
 import { 
   auth, 
   googleProvider, 
@@ -43,6 +53,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [soundEnabled, setSoundEnabled] = useState(profile.soundEnabled ?? true);
   const [theme, setTheme] = useState(profile.theme || "dark");
 
+  // Redeem Code States
+  const [redeemCode, setRedeemCode] = useState("");
+  const [redeemStatus, setRedeemStatus] = useState<{
+    type: "success" | "error" | "info" | null;
+    message: string;
+  }>({ type: null, message: "" });
+  const [isSubmittingCode, setIsSubmittingCode] = useState(false);
 
   // Auth States
   const [user, setUser] = useState<User | null>(null);
@@ -62,6 +79,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleProfileSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onUpdateProfile({
+      ...profile,
       name: name.trim() || "Student",
       classLevel,
       board,
@@ -70,6 +88,103 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       theme,
     });
     console.log("Study profile saved successfully.");
+  };
+
+  const [instagramClaimStatus, setInstagramClaimStatus] = useState<string | null>(null);
+
+  const handleRedeemCodeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanCode = redeemCode.trim();
+    if (!cleanCode) return;
+
+    setIsSubmittingCode(true);
+    setRedeemStatus({ type: null, message: "" });
+
+    const normalized = cleanCode.toLowerCase();
+    const redeemedList = profile.inventory?.redeemedCodes || [];
+
+    if (redeemedList.includes(normalized)) {
+      playSound("wrong");
+      setRedeemStatus({
+        type: "error",
+        message: "You have already redeemed this promo code on your account!",
+      });
+      setIsSubmittingCode(false);
+      return;
+    }
+
+    let grantedCoins = 0;
+    let codeLabel = "";
+
+    if (normalized === "democurrency") {
+      grantedCoins = 99999;
+      codeLabel = "+99,999 🐵 Coins";
+    } else if (normalized === "welcomebonus100") {
+      grantedCoins = 100;
+      codeLabel = "+100 🐵 Coins (Welcome Bonus)";
+    } else if (normalized === "rakshaabhyas99") {
+      grantedCoins = 99;
+      codeLabel = "+99 🐵 Coins (Raksha Abhyas)";
+    } else {
+      playSound("wrong");
+      setRedeemStatus({
+        type: "error",
+        message: "Invalid promo code! Join our official Practice Wallah WhatsApp channel to get valid secret codes.",
+      });
+      setIsSubmittingCode(false);
+      return;
+    }
+
+    const currentCoins = profile.hagguCoins || 0;
+    const updatedInventory = {
+      ...(profile.inventory || { items: {}, unlockedTitles: [], unlockedThemes: [] }),
+      redeemedCodes: [...redeemedList, normalized],
+    };
+
+    onUpdateProfile({
+      ...profile,
+      hagguCoins: currentCoins + grantedCoins,
+      inventory: updatedInventory,
+    });
+
+    window.dispatchEvent(new CustomEvent("earn-haggu-coins", { detail: { amount: grantedCoins } }));
+
+    playSound("levelUp");
+    setRedeemStatus({
+      type: "success",
+      message: `🎉 Success! Redeem code applied! Credited ${codeLabel} to your balance!`,
+    });
+    setRedeemCode("");
+    setIsSubmittingCode(false);
+  };
+
+  const handleClaimInstagramGift = () => {
+    const isAlreadyClaimed = profile.inventory?.instagramGiftClaimed || profile.inventory?.unlockedTitles?.includes("Supporter");
+    if (isAlreadyClaimed) {
+      setInstagramClaimStatus("You have already claimed your Instagram Supporter free gift!");
+      return;
+    }
+
+    const currentCoins = profile.hagguCoins || 0;
+    const currentTitles = profile.inventory?.unlockedTitles || [];
+    const updatedTitles = currentTitles.includes("Supporter") ? currentTitles : [...currentTitles, "Supporter"];
+
+    const updatedInventory = {
+      ...(profile.inventory || { items: {}, unlockedTitles: [], unlockedThemes: [] }),
+      unlockedTitles: updatedTitles,
+      equippedTitle: profile.inventory?.equippedTitle || "Supporter",
+      instagramGiftClaimed: true,
+    };
+
+    onUpdateProfile({
+      ...profile,
+      hagguCoins: currentCoins + 250,
+      equippedTitle: "Supporter",
+      inventory: updatedInventory,
+    });
+
+    playSound("levelUp");
+    setInstagramClaimStatus("🎉 Instagram Supporter Free Gift Claimed! +250 🐵 Coins & 'Supporter' Title unlocked!");
   };
 
   // Firebase Email/Password Auth
@@ -153,7 +268,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 onChange={(e) => setClassLevel(e.target.value)}
                 className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
               >
-                {["6", "7", "8", "9", "10", "11", "12"].map((c) => (
+                {["9", "10", "11", "12"].map((c) => (
                   <option key={c} value={c}>
                     Class {c}
                   </option>
@@ -192,32 +307,58 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           )}
 
           
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-[#91ab9d] uppercase">App Theme</label>
-            <div className="flex gap-4">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="theme"
-                  value="dark"
-                  checked={theme === 'dark'}
-                  onChange={() => setTheme('dark')}
-                  className="text-blue-400"
-                />
-                <span className="text-sm font-bold text-white">Dark Mode</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="radio"
-                  name="theme"
-                  value="light"
-                  checked={theme === 'light'}
-                  onChange={() => setTheme('light')}
-                  className="text-blue-400"
-                />
-                <span className="text-sm font-bold text-white">Light Mode (Classic)</span>
-              </label>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-[#91ab9d] uppercase">Active App Theme & Visual Engine</label>
             </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {[
+                { id: "dark", name: "Classic Dark", icon: "🌙" },
+                { id: "anime", name: "🌸 Anime Shonen", icon: "🌸" },
+                { id: "matrix", name: "⚡ Matrix Laser", icon: "⚡" },
+                { id: "synthwave", name: "🌆 80s Synthwave", icon: "🌆" },
+                { id: "hologram", name: "💎 Prism Hologram", icon: "💎" },
+                { id: "light", name: "☀️ Classic Light", icon: "☀️" },
+              ].map((t) => {
+                const isUnlocked =
+                  t.id === "dark" ||
+                  t.id === "light" ||
+                  (profile.inventory?.unlockedThemes || []).includes(t.id);
+                const isSelected = theme === t.id;
+
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      if (isUnlocked) {
+                        setTheme(t.id as any);
+                      }
+                    }}
+                    className={`p-2.5 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                      isSelected
+                        ? "border-blue-400 bg-blue-500/20 text-white shadow-[0_0_15px_rgba(59,130,246,0.3)] ring-1 ring-blue-400"
+                        : isUnlocked
+                        ? "border-white/10 bg-[#07120f]/80 text-slate-300 hover:border-white/20 hover:text-white"
+                        : "border-white/5 bg-black/40 text-slate-500 opacity-60 cursor-not-allowed"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-sm">{t.icon}</span>
+                      <span className="text-xs font-bold truncate">{t.name}</span>
+                    </div>
+                    {isSelected ? (
+                      <span className="h-2 w-2 rounded-full bg-blue-400 shrink-0 shadow-[0_0_6px_#60a5fa]" />
+                    ) : !isUnlocked ? (
+                      <span className="text-[10px] text-amber-400/80 font-mono font-bold shrink-0">Store</span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-slate-400">
+              Unlock exclusive themes in the <strong className="text-amber-400">🐵 Store</strong>. You can switch to any unlocked theme anytime!
+            </p>
           </div>
           <div className="flex items-center gap-3 pt-2">
             <input
@@ -241,6 +382,174 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </button>
         </div>
       </form>
+
+      {/* REDEEM SECRET CODE / VOUCHER BLOCK */}
+      <div className="rounded-3xl border border-amber-500/30 bg-gradient-to-br from-slate-900/80 via-[#10141f] to-slate-950 p-6 shadow-2xl backdrop-blur-md space-y-5 relative overflow-hidden">
+        <div className="absolute top-0 right-0 p-6 opacity-5 pointer-events-none">
+          <Gift className="h-36 w-36 text-amber-400" />
+        </div>
+
+        <div className="flex items-center justify-between border-b border-white/5 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+              <Gift className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold font-display text-white flex items-center gap-2">
+                Redeem Voucher Code
+              </h3>
+              <p className="text-xs text-slate-400">Enter secret creator codes to get instant bonus 🐵 Coins</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-mono font-bold">
+            <Coins className="h-3.5 w-3.5 text-amber-400" />
+            <span>Balance: {profile.hagguCoins || 0}</span>
+          </div>
+        </div>
+
+        {/* Practice Wallah WhatsApp Community Banner */}
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-950/60 via-slate-900 to-emerald-950/40 border border-emerald-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
+              <MessageCircle className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                Official Practice Wallah Channel
+              </div>
+              <p className="text-xs text-slate-300">
+                Join our WhatsApp channel to receive new secret redeem codes!
+              </p>
+            </div>
+          </div>
+          <a
+            href="https://whatsapp.com/channel/0029Vb97XTt4SpkBoZMhro3m"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 hover:bg-emerald-400 transition-all shadow-[0_0_15px_rgba(16,185,129,0.3)] shrink-0"
+          >
+            <span>Join WhatsApp Channel</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+
+        <form onSubmit={handleRedeemCodeSubmit} className="space-y-3 relative z-10">
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-amber-300/90 uppercase tracking-wider flex items-center gap-1.5">
+              <KeyRound className="h-3.5 w-3.5" /> Promo / Secret Code
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  value={redeemCode}
+                  onChange={(e) => setRedeemCode(e.target.value)}
+                  placeholder="Enter secret promo code here..."
+                  className="h-11 w-full rounded-xl border border-amber-500/30 bg-[#070e17] px-3 text-sm text-white font-mono placeholder-slate-500 focus:border-amber-400 focus:outline-none shadow-inner"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isSubmittingCode || !redeemCode.trim()}
+                className="h-11 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:from-amber-400 hover:to-yellow-400 active:scale-95 transition-all disabled:opacity-50 cursor-pointer shrink-0"
+              >
+                <Sparkles className="h-4 w-4" />
+                Redeem Code
+              </button>
+            </div>
+          </div>
+
+          {redeemStatus.type === "success" && (
+            <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2 animate-in fade-in">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <span>{redeemStatus.message}</span>
+            </div>
+          )}
+
+          {redeemStatus.type === "error" && (
+            <div className="p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-bold flex items-center gap-2 animate-in fade-in">
+              <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" />
+              <span>{redeemStatus.message}</span>
+            </div>
+          )}
+
+          {redeemStatus.type === "info" && (
+            <div className="p-3.5 rounded-xl bg-blue-500/15 border border-blue-500/40 text-blue-300 text-xs font-bold flex items-center gap-2 animate-in fade-in">
+              <CheckCircle2 className="h-4 w-4 text-blue-400 shrink-0" />
+              <span>{redeemStatus.message}</span>
+            </div>
+          )}
+        </form>
+      </div>
+
+      {/* INSTAGRAM SUPPORTER FREE GIFT BLOCK */}
+      <div className="rounded-3xl border border-pink-500/30 bg-gradient-to-br from-slate-900/80 via-[#1a0a1a] to-slate-950 p-6 shadow-2xl backdrop-blur-md space-y-4 relative overflow-hidden">
+        <div className="flex items-center justify-between border-b border-white/5 pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-pink-500/20 border border-pink-500/40 flex items-center justify-center text-pink-400">
+              <Instagram className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold font-display text-white flex items-center gap-2">
+                Instagram Follow Free Gift
+              </h3>
+              <p className="text-xs text-slate-400">Follow developer on Instagram for a free supporter reward pack</p>
+            </div>
+          </div>
+
+          <span className="px-2.5 py-1 rounded-xl bg-pink-500/10 border border-pink-500/30 text-pink-300 text-xs font-mono font-bold">
+            +250 Coins & Badge
+          </span>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-black/40 border border-white/10">
+          <div className="space-y-1">
+            <div className="text-sm font-bold text-white flex items-center gap-2">
+              <Award className="h-4 w-4 text-amber-400" />
+              Free Supporter Badge + 250 🐵 Coins
+            </div>
+            <p className="text-xs text-slate-400">
+              Click to visit @anurag_singh.indoliya on Instagram and claim your free gift reward.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {profile.inventory?.instagramGiftClaimed || profile.inventory?.unlockedTitles?.includes("Supporter") ? (
+              <a
+                href="https://www.instagram.com/anurag_singh.indoliya?igsh=MWFjcmJoYzZmN3Iwbw=="
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold hover:bg-emerald-500/30 flex items-center gap-1.5 transition-all"
+              >
+                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                <Instagram className="h-4 w-4 text-pink-400" />
+                <span>Followed & Gift Unlocked</span>
+              </a>
+            ) : (
+              <a
+                href="https://www.instagram.com/anurag_singh.indoliya?igsh=MWFjcmJoYzZmN3Iwbw=="
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleClaimInstagramGift}
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-500 text-white text-xs font-black uppercase tracking-wider flex items-center gap-2 hover:from-pink-400 hover:to-purple-400 shadow-[0_0_15px_rgba(236,72,153,0.3)] cursor-pointer transition-transform active:scale-95"
+              >
+                <Instagram className="h-4 w-4" />
+                <Sparkles className="h-4 w-4 text-yellow-300 animate-pulse" />
+                <span>Follow IG & Claim Free Gift</span>
+              </a>
+            )}
+          </div>
+        </div>
+
+        {instagramClaimStatus && (
+          <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2 animate-in fade-in">
+            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+            <span>{instagramClaimStatus}</span>
+          </div>
+        )}
+      </div>
 
       {/* CLOUD STORAGE & FIREBASE AUTH BLOCK */}
       <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-6 shadow-float backdrop-blur-md space-y-4">

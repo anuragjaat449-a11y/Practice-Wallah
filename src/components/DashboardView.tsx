@@ -58,7 +58,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
-            title: "Haggu Coins",
+            title: "🐵 Coins",
             value: hagguCoins,
             subtitle: "100% Mock AI Checks",
             icon: <Coins className="h-6 w-6 text-amber-400" />,
@@ -187,11 +187,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="grid grid-cols-2 gap-3">
               {[
                 { id: "practice", title: "AI Quiz", desc: "Generate Mocks", color: "from-blue-500/10 to-emerald-900/10 border-blue-500/20 text-blue-400" },
-                { id: "focus", title: "Focus Timer", desc: "Pomodoro Block", color: "from-orange-500/10 to-emerald-900/10 border-orange-500/20 text-orange-400" },
+                { id: "store", title: "🐵 Store", desc: "Skins & Powerups", color: "from-amber-500/10 to-emerald-900/10 border-amber-500/20 text-amber-400" },
                 { id: "notes", title: "Notes Vault", desc: "Keep Study Sync", color: "from-yellow-500/10 to-emerald-900/10 border-yellow-500/20 text-yellow-400" },
                 { id: "errors", title: "Error Log", desc: "Deep Analysis", color: "from-red-500/10 to-emerald-900/10 border-red-500/20 text-red-400" },
                 { id: "blueprint", title: "Blueprint", desc: "Syllabus Weight", color: "from-purple-500/10 to-emerald-900/10 border-purple-500/20 text-purple-400" },
-                { id: "tutor", title: "AI doubt box", desc: "Ask Academic AI", color: "from-pink-500/10 to-emerald-900/10 border-pink-500/20 text-pink-400" }
+                { id: "daily_rewards", title: "Daily Rewards", desc: "Wheel & Bounties", color: "from-emerald-500/10 to-emerald-900/10 border-emerald-500/20 text-emerald-400" }
               ].map((tool) => (
                 <button
                   key={tool.id}

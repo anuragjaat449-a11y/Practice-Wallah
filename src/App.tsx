@@ -25,16 +25,17 @@ import { DashboardView } from "./components/DashboardView";
 import { DailyTargetsView } from "./components/DailyTargetsView";
 import { ChaptersView } from "./components/ChaptersView";
 import { PracticeView } from "./components/PracticeView";
-import { FocusView } from "./components/FocusView";
 import { ErrorsView } from "./components/ErrorsView";
-import { TutorView } from "./components/TutorView";
 import { MultiplayerView } from "./components/MultiplayerView";
 import { AnalyticsView } from "./components/AnalyticsView";
 import { SettingsView } from "./components/SettingsView";
 import { StoreView } from "./components/StoreView";
+import { DailyRewardsView } from "./components/DailyRewardsView";
 import { SubjectiveView } from "./components/SubjectiveView";
 import { NotesView } from "./components/NotesView";
 import { ResultsView } from "./components/ResultsView";
+import { ExtremeThemeFX } from "./components/ExtremeThemeFX";
+import { resolveEffectiveTheme, getActiveFestivalTheme } from "./lib/festivalUtils";
 import { computeSpacedRevisionStats } from "./lib/spacedRevision";
 import { auth, db, doc, getDoc, setDoc, signOut } from "./lib/firebase";
 import { onAuthStateChanged, User } from "firebase/auth";
@@ -60,15 +61,7 @@ export default function App() {
     return null;
   });
 
-  const [page, setPage] = useState<string>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        return JSON.parse(saved).page || "dashboard";
-      }
-    } catch {}
-    return "dashboard";
-  });
+  const [page, setPage] = useState<string>("dashboard");
 
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(() => {
     try {
@@ -533,8 +526,30 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
     });
   };
 
-  // Chat with Gemini over Express API
+  // Chat with Gemini over Express API (costs 25 Haggu Coins)
   const handleSendMessage = async (text: string, modelName: string) => {
+    const tutorCost = 25;
+    if ((profile?.hagguCoins || 0) < tutorCost) {
+      const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const userMsg: ChatMessage = { id: `m-u-${Date.now()}`, role: "user", text, timestamp };
+      const botMsg: ChatMessage = {
+        id: `m-b-${Date.now()}`,
+        role: "bot",
+        text: `🔒 Insufficient 🐵 Coins! Asking PW AI Tutor costs ${tutorCost} 🐵 Coins.\n\n💡 Tip: Redeem codes in Settings or complete Daily Rewards to earn coins!`,
+        timestamp,
+      };
+      setChats((prev) => [...prev, userMsg, botMsg]);
+      return;
+    }
+
+    // Deduct coins for AI Tutor query
+    if (profile) {
+      handleUpdateProfile({
+        ...profile,
+        hagguCoins: Math.max(0, (profile.hagguCoins || 0) - tutorCost),
+      });
+    }
+
     const timestamp = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const userMsg: ChatMessage = { id: `m-u-${Date.now()}`, role: "user", text, timestamp };
 
@@ -689,17 +704,17 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
   // Sidebar navigations
   const sidebarItems = [
     { id: "dashboard", label: "Dashboard", code: "DB" },
+    { id: "daily_rewards", label: "Daily Rewards", code: "RW" },
     { id: "timetable", label: "Timetable", code: "TT" },
     { id: "chapters", label: "Chapters", code: "CH" },
     { id: "practice", label: "Mock Test", code: "MT" },
     { id: "subjective", label: "Descriptive Room", code: "DR" },
-    { id: "notes", label: "Study Notes Vault", code: "NV" },    { id: "results", label: "Results Store", code: "RS" },
-    { id: "focus", label: "Focus Timer", code: "FT" },
+    { id: "notes", label: "Study Notes Vault", code: "NV" },
+    { id: "results", label: "Results Store", code: "RS" },
     { id: "errors", label: "Error Log", code: "EL" },
-    { id: "tutor", label: "AI Tutor", code: "AI" },
     { id: "analytics", label: "Analytics", code: "AN" },
     { id: "multiplayer", label: "Multiplayer Room", code: "MP" },
-    { id: "store", label: "Haggu Store", code: "HS" },
+    { id: "store", label: "🐵 Store", code: "MS" },
     { id: "settings", label: "Settings", code: "ST" },
   ];
 
@@ -820,16 +835,52 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
     );
   }
 
+  // Determine dynamic background theme classes & extreme atmospheres (with automatic festival overrides)
+  const activeTheme = resolveEffectiveTheme(profile?.theme);
+  const activeFestivalInfo = getActiveFestivalTheme();
+  const themeClass =
+    activeTheme === "anime"
+      ? "theme-anime bg-[#14051a] text-pink-100 selection:bg-pink-500 selection:text-white"
+      : activeTheme === "diwali"
+      ? "theme-diwali bg-[#160800] text-amber-100 selection:bg-amber-500 selection:text-black"
+      : activeTheme === "rakshabandhan"
+      ? "theme-rakshabandhan bg-[#180208] text-rose-100 selection:bg-rose-500 selection:text-white"
+      : activeTheme === "matrix"
+      ? "theme-matrix bg-[#010c05] text-emerald-300 font-mono selection:bg-emerald-500 selection:text-black"
+      : activeTheme === "synthwave"
+      ? "theme-synthwave bg-[#0f051d] text-cyan-100 selection:bg-cyan-500 selection:text-black"
+      : activeTheme === "hologram"
+      ? "theme-hologram bg-[#040918] text-sky-100 selection:bg-sky-500 selection:text-black"
+      : activeTheme === "light"
+      ? "theme-light bg-slate-100 text-slate-900"
+      : "bg-[#0b1120] text-slate-100";
+
   return (
-    <div className="min-h-screen">
+    <div className={`min-h-screen transition-colors duration-500 relative ${themeClass}`}>
+      {/* Dynamic atmospheric particles and visual overlay engine */}
+      <ExtremeThemeFX theme={activeTheme} />
       
       {/* Mobile Top Header */}
       <header className="lg:hidden h-16 border-b border-white/5 bg-[#0f172a]/90 backdrop-blur-md px-4 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-blue-500 text-white font-black font-display text-xs flex items-center justify-center">
-            PW
+          <div className="h-8 w-8 rounded-lg bg-blue-500 text-white font-black text-xs flex items-center justify-center">
+            {activeTheme === "anime" ? "🌸" : activeTheme === "diwali" ? "🪔" : activeTheme === "rakshabandhan" ? "🧵" : activeTheme === "matrix" ? ">_" : activeTheme === "synthwave" ? "🌆" : activeTheme === "hologram" ? "💎" : "PW"}
           </div>
-          <span className="font-black font-display text-white text-sm tracking-tight">PRACTICE WALLAH</span>
+          <span className="font-black font-display text-white text-sm tracking-tight">
+            {activeTheme === "anime"
+              ? "SHONEN WALLAH"
+              : activeTheme === "diwali"
+              ? "DEEPAWALI VIDYA"
+              : activeTheme === "rakshabandhan"
+              ? "RAKSHA ABHYAS"
+              : activeTheme === "matrix"
+              ? "SYS://PRACTICE"
+              : activeTheme === "synthwave"
+              ? "OUTRUN ACADEMY"
+              : activeTheme === "hologram"
+              ? "QUANTUM NEXUS"
+              : "PRACTICE WALLAH"}
+          </span>
         </div>
         <button
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -857,26 +908,63 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
         >
           <div className="space-y-6">
             <div className="flex items-center justify-between border-b border-white/5 pb-4">
-              <div className="flex items-center gap-3 group cursor-default"
-  >
-    <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-black font-display text-lg flex items-center justify-center shadow-[0_0_20px_rgba(59,130,246,0.3)] relative overflow-hidden"
-    >
-      <div className="absolute inset-0 bg-white/20 translate-y-[100%] group-hover:translate-y-[0%] transition-transform duration-300" />
-      <span className="relative z-10">PW</span>
-    </div>
-    <div>
-      <h2 className="font-black font-display text-white text-base leading-none tracking-wide flex items-center gap-2"
-      >
-        PRACTICE WALLAH
-        <Sparkles className="w-3 h-3 text-amber-400 animate-pulse" />
-      </h2>
-      <span className="text-[10px] text-blue-400/80 font-semibold mt-1 block uppercase tracking-widest"
-      >
-        Grind For Success
-      </span>
-    </div>
-  </div>
-              
+              <div className="flex items-center gap-3 group cursor-default">
+                {/* Theme-Adaptive Animated App Emblem */}
+                <div
+                  className={`h-12 w-12 rounded-xl text-white font-black text-lg flex items-center justify-center relative overflow-hidden transition-all duration-500 ${
+                    activeTheme === "anime"
+                      ? "bg-gradient-to-br from-pink-500 via-purple-600 to-cyan-400 shadow-[0_0_25px_rgba(236,72,153,0.6)] ring-1 ring-pink-300"
+                      : activeTheme === "diwali"
+                      ? "bg-gradient-to-br from-amber-400 via-amber-600 to-red-600 shadow-[0_0_25px_rgba(245,158,11,0.7)] ring-1 ring-amber-300"
+                      : activeTheme === "rakshabandhan"
+                      ? "bg-gradient-to-br from-rose-600 via-red-700 to-amber-500 shadow-[0_0_25px_rgba(225,29,72,0.6)] ring-1 ring-rose-300"
+                      : activeTheme === "matrix"
+                      ? "bg-emerald-950 border border-emerald-400 text-emerald-400 shadow-[0_0_25px_rgba(34,197,94,0.7)] font-mono"
+                      : activeTheme === "synthwave"
+                      ? "bg-gradient-to-br from-pink-500 via-purple-700 to-cyan-400 shadow-[0_0_25px_rgba(6,182,212,0.6)] ring-1 ring-cyan-300"
+                      : activeTheme === "hologram"
+                      ? "bg-gradient-to-br from-sky-400 via-indigo-600 to-purple-500 shadow-[0_0_25px_rgba(56,189,248,0.7)] ring-1 ring-sky-300"
+                      : "bg-gradient-to-br from-blue-500 to-indigo-600 shadow-[0_0_20px_rgba(59,130,246,0.3)]"
+                  }`}
+                >
+                  <span className="relative z-10 text-base">
+                    {activeTheme === "anime" ? "🌸" : activeTheme === "diwali" ? "🪔" : activeTheme === "rakshabandhan" ? "🧵" : activeTheme === "matrix" ? ">_" : activeTheme === "synthwave" ? "🌆" : activeTheme === "hologram" ? "💎" : "PW"}
+                  </span>
+                </div>
+                <div>
+                  <h2 className="font-black font-display text-white text-base leading-none tracking-wide flex items-center gap-2">
+                    {activeTheme === "anime"
+                      ? "SHONEN WALLAH"
+                      : activeTheme === "diwali"
+                      ? "DEEPAWALI VIDYA"
+                      : activeTheme === "rakshabandhan"
+                      ? "RAKSHA ABHYAS"
+                      : activeTheme === "matrix"
+                      ? "SYS://PRACTICE_CORE"
+                      : activeTheme === "synthwave"
+                      ? "OUTRUN ACADEMY"
+                      : activeTheme === "hologram"
+                      ? "QUANTUM NEXUS"
+                      : "PRACTICE WALLAH"}
+                    <Sparkles className="w-3 h-3 text-amber-400 animate-pulse" />
+                  </h2>
+                  <span className="text-[10px] text-blue-400/80 font-semibold mt-1 block uppercase tracking-widest">
+                    {activeTheme === "anime"
+                      ? "🌸 Limitless Power"
+                      : activeTheme === "diwali"
+                      ? "🪔 Jyoti & Knowledge"
+                      : activeTheme === "rakshabandhan"
+                      ? "🧵 Sacred Dedication"
+                      : activeTheme === "matrix"
+                      ? "0x7F // LEVEL_MAX"
+                      : activeTheme === "synthwave"
+                      ? "🕹️ 1984 High Score"
+                      : activeTheme === "hologram"
+                      ? "Prismatic Excellence"
+                      : "Grind For Success"}
+                  </span>
+                </div>
+              </div>
             </div>
 
             <div className="rounded-2xl border border-white/5 bg-black/40 p-3.5 space-y-2">
@@ -901,7 +989,7 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
               </div>
               <div className="flex items-center gap-1 text-[10px] font-bold text-amber-400">
                 <span className="px-1.5 py-1 rounded bg-amber-500/10 border border-amber-500/20 flex items-center gap-1 w-full justify-between shadow-[0_0_8px_rgba(251,191,36,0.15)]">
-                  <span className="flex items-center gap-1.5"><Coins className="h-3 w-3" /> Haggu Coins</span>
+                  <span className="flex items-center gap-1.5"><Coins className="h-3 w-3" /> 🐵 Coins</span>
                   <span className="text-amber-300 font-black">{profile.hagguCoins || 0}</span>
                 </span>
               </div>
@@ -982,10 +1070,10 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
 
             <div className="flex items-center gap-3">
               <button
-                onClick={() => setPage("tutor")}
-                className="h-10 px-4 rounded-xl border border-white/10/20 bg-white/5 text-xs font-black text-white hover:bg-white/10 transition-colors flex items-center gap-1.5 cursor-pointer"
+                onClick={() => setPage("store")}
+                className="h-10 px-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-black text-amber-300 hover:bg-amber-500/20 transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <Sparkles className="h-4 w-4 text-blue-400" /> AI doubts Box
+                <Coins className="h-4 w-4 text-amber-400" /> 🐵 Store
               </button>
               <button
                 onClick={() => setPage("practice")}
@@ -1047,6 +1135,7 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                     onClearCustomMockMistakes={handleClearCustomMockMistakes}
                     onAddError={handleAddErrorLog}
                     onTestCompleted={() => handleTestCompleted('mockTests')}
+                    onUpdateProfile={handleUpdateProfile}
                   />
                 ),
                 subjective: (
@@ -1056,6 +1145,7 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                     chapterMap={CHAPTER_MAP}
                     onSaveFormula={handleAddFormula}
                     onTestCompleted={() => handleTestCompleted('descriptiveTests')}
+                    onUpdateProfile={handleUpdateProfile}
                   />
                 ),
                 notes: (
@@ -1064,36 +1154,16 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                     chapterMap={CHAPTER_MAP}
                     chapterNotes={chapterNotes}
                     onSaveChapterNote={handleSaveChapterNote}
+                    profile={profile}
+                    onUpdateProfile={handleUpdateProfile}
                   />
                 ),
-                                results: (
+                results: (
                   <ResultsView
                     profile={profile}
                     subjects={activeSubjects}
                     testHistory={testHistory}
                     onClearHistory={handleClearTestHistory}
-                  />
-                ),
-                focus: (
-                  <FocusView
-                    focus={focus}
-                    onToggleTimer={() => {
-                      if (!isTimerRunning && (profile?.soundEnabled !== false)) {
-                        if ("Notification" in window && Notification.permission !== "granted" && Notification.permission !== "denied") {
-                          Notification.requestPermission();
-                        }
-                      }
-                      setIsTimerRunning(!isTimerRunning);
-                    }}
-                    onResetTimer={() => {
-                      setIsTimerRunning(false);
-                      setFocus((prev) => ({ ...prev, left: prev.total }));
-                    }}
-                    onSelectPreset={(sec) => {
-                      setIsTimerRunning(false);
-                      setFocus((prev) => ({ ...prev, total: sec, left: sec }));
-                    }}
-                    isActive={isTimerRunning}
                   />
                 ),
                 errors: (
@@ -1107,28 +1177,32 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                     onSaveFlashcard={handleAddFlashcard}
                   />
                 ),
-                tutor: (
-                  <TutorView
-                    profile={profile}
-                    currentSubjectId={selectedSubjectId}
-                    subjects={activeSubjects}
-                    chats={chats}
-                    onSendMessage={handleSendMessage}
-                    onTriggerPaidModelFlow={handleTriggerPaidModelFlow}
-                    isLoading={isChatLoading}
-                  />
-                ),
                 multiplayer: (
                   <MultiplayerView
                     profile={profile}
                     subjects={activeSubjects}
                     chapterMap={CHAPTER_MAP}
+                    onUpdateProfile={handleUpdateProfile}
+                  />
+                ),
+                daily_rewards: (
+                  <DailyRewardsView
+                    profile={profile}
+                    onUpdateProfile={handleUpdateProfile}
+                    chapterNotes={chapterNotes}
+                    focusState={focus}
+                    testHistory={testHistory}
                   />
                 ),
                 store: (
                   <StoreView
                     profile={profile}
                     onUpdateProfile={handleUpdateProfile}
+                    chapterNotes={chapterNotes}
+                    focusState={focus}
+                    testHistory={testHistory}
+                    onNavigateToNotes={() => setPage("notes")}
+                    onNavigateToPractice={() => setPage("practice")}
                   />
                 ),
 
