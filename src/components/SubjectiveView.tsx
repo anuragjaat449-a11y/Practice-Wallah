@@ -40,7 +40,6 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
   const [selectedSub, setSelectedSub] = useState(subjects[0]?.id || "physics");
   const [selectedChapters, setSelectedChapters] = useState<string[]>([chapterMap[selectedSub]?.[0] || ""]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isFetchingMore, setIsFetchingMore] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isCooldown, setIsCooldown] = useState(false);
   const triggerCooldown = () => {
@@ -102,7 +101,6 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
     }
 
     setIsLoading(true);
-    setIsFetchingMore(false);
     setQuestions([]);
     setCurrentQuestionIndex(0);
     setStudentAnswers({});
@@ -131,30 +129,13 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
     const subName = subjects.find((s) => s.id === selectedSub)?.name || "Science";
 
     try {
-      // Fast Initial Fetch: Get 2 questions fast (~1-2s) so student can read Question 1 immediately!
-      const response = await fetch("/api/gemini/subjective-question", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          classLevel: profile?.classLevel || "12",
-          board: profile?.board || "CBSE",
-          subject: subName,
-          chapter: selectedChapters.join(", "),
-          count: 2,
-        }),
-      });
+      // Fetch 5 questions in two chunks (3 and 2) to avoid 30s proxy timeouts,
+      // but keep the loading state active until all 5 are ready.
+      let allGeneratedQuestions: SubjectiveQuestion[] = [];
+      const chunks = [3, 2];
 
-      if (!response.ok) throw new Error("Failed to generate question.");
-      const data = await response.json();
-      const initialBatch = data.questions || (data.question ? [data] : []);
-
-      if (initialBatch.length > 0) {
-        setQuestions(initialBatch);
-        setIsLoading(false); // Immediate display of Question 1!
-
-        // Background Fetch: Get remaining 3 questions to complete the 5-question set
-        setIsFetchingMore(true);
-        fetch("/api/gemini/subjective-question", {
+      for (const count of chunks) {
+        const response = await fetch("/api/gemini/subjective-question", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -162,18 +143,20 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
             board: profile?.board || "CBSE",
             subject: subName,
             chapter: selectedChapters.join(", "),
-            count: 3,
+            count: count,
+            isPremiumTier: access.isFree,
           }),
-        })
-          .then((res) => res.json())
-          .then((moreData) => {
-            const extraBatch = moreData.questions || (moreData.question ? [moreData] : []);
-            if (extraBatch.length > 0) {
-              setQuestions((prev) => [...prev, ...extraBatch]);
-            }
-          })
-          .catch((e) => console.error("Error fetching remaining descriptive questions:", e))
-          .finally(() => setIsFetchingMore(false));
+        });
+
+        if (!response.ok) throw new Error("Failed to generate question.");
+        const data = await response.json();
+        const batch = data.questions || (data.question ? [data] : []);
+        allGeneratedQuestions = [...allGeneratedQuestions, ...batch];
+      }
+
+      if (allGeneratedQuestions.length > 0) {
+        setQuestions(allGeneratedQuestions);
+        setIsLoading(false); 
       } else {
         throw new Error("No descriptive questions returned.");
       }
@@ -185,6 +168,8 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
       triggerCooldown();
     }
   };
+
+  const descriptiveAccess = checkDescriptiveRoomAccess(profile);
 
   const handleEvaluateAnswer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -204,6 +189,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
           marks: activeQuestion.marks,
           subject: subName,
           chapter: selectedChapters.join(", "),
+          isPremiumTier: descriptiveAccess.isFree,
         }),
       });
 
@@ -234,7 +220,6 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
   };
 
   const currentChapters = chapterMap[selectedSub] || [];
-  const descriptiveAccess = checkDescriptiveRoomAccess(profile);
 
   return (
     <div className={isFullscreen ? "fixed inset-0 z-[100] bg-slate-950 p-6 md:p-12 overflow-y-auto" : "contents"}>
@@ -348,7 +333,7 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
               className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 cursor-pointer active:scale-95 transition-transform"
             >
               <Sparkles className="h-5 w-5" />
-              {isLoading ? "Curating 5 questions fast..." : isCooldown ? "Cooldown (5s)..." : "Generate 5 Subjective Questions"}
+              {isLoading ? "Curating 5 questions..." : isCooldown ? "Cooldown (5s)..." : "Generate 5 Subjective Questions"}
             </button>
           </div>
 
@@ -357,9 +342,9 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
             <div className="rounded-3xl border border-white/10 bg-white/5 p-12 text-center flex flex-col items-center justify-center space-y-4">
               <div className="animate-spin h-10 w-10 border-2 border-blue-400 border-t-transparent rounded-full" />
               <div className="space-y-1 max-w-sm">
-                <p className="text-base font-bold text-white">Gemini is formulating 5 questions fast...</p>
+                <p className="text-base font-bold text-white">Gemini is formulating 5 questions...</p>
                 <p className="text-xs text-[#91ab9d]">
-                  First questions will load in ~1-2 seconds so you can begin immediately!
+                  Please wait while your question paper is curated.
                 </p>
               </div>
             </div>
@@ -397,13 +382,6 @@ export const SubjectiveView: React.FC<SubjectiveViewProps> = ({
                   );
                 })}
               </div>
-
-              {isFetchingMore && (
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-400 shrink-0 bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Loading Q3-Q5...</span>
-                </div>
-              )}
             </div>
           )}
 

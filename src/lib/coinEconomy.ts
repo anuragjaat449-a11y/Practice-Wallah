@@ -3,9 +3,9 @@ import { playSound } from "./audio";
 
 export const AI_FEATURE_COSTS = {
   mockTestFreeLimit: 5,
-  mockTestCostAfterLimit: 50,
+  mockTestCostAfterLimit: 10,
   descriptiveRoomFreeLimit: 5,
-  descriptiveRoomCostAfterLimit: 50,
+  descriptiveRoomCostAfterLimit: 10,
   notesCheatSheetCost: 100,
   notesFormulaExtractionCost: 80,
   notesFlashcardsCost: 90,
@@ -59,7 +59,7 @@ export function checkMockTestAccess(profile: StudentProfile | null): {
     cost,
     freeUsesRemaining: 0,
     usedCount,
-    message: `You have used your 5 free AI Mock Tests. Additional mock tests cost 50 🐵 Coins (Your balance: ${currentCoins}). Get secret redeem codes on our Practice Wallah WhatsApp channel or spin the Daily Wheel in Daily Rewards!`,
+    message: `You have used your 5 free AI Mock Tests. Additional mock tests cost 10 🐵 Coins (Your balance: ${currentCoins}). Get secret redeem codes on our Practice Wallah WhatsApp channel or spin the Daily Wheel in Daily Rewards!`,
   };
 }
 
@@ -108,7 +108,7 @@ export function checkDescriptiveRoomAccess(profile: StudentProfile | null): {
     cost,
     freeUsesRemaining: 0,
     usedCount,
-    message: `You have used your 5 free AI Descriptive Room questions. Additional questions cost 50 🐵 Coins (Your balance: ${currentCoins}). Get secret redeem codes on our Practice Wallah WhatsApp channel or complete Daily Targets!`,
+    message: `You have used your 5 free AI Descriptive Room questions. Additional questions cost 10 🐵 Coins (Your balance: ${currentCoins}). Get secret redeem codes on our Practice Wallah WhatsApp channel or complete Daily Targets!`,
   };
 }
 

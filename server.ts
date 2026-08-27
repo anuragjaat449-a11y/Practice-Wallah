@@ -433,8 +433,9 @@ Be encouraging, academic, and direct. Avoid generic filler. If they ask for a pl
 // Endpoint: Generate highly customized MCQ quiz questions
 app.post("/api/gemini/quiz", async (req, res) => {
   try {
-    const { classLevel, board, subject, chapter, previousQuestions, count } = req.body;
+    const { classLevel, board, subject, chapter, previousQuestions, count, isPremiumTier } = req.body;
     const numQuestions = count || 10;
+    const targetModel = isPremiumTier === false ? "gemini-3.1-flash-lite" : "gemini-3.7-flash";
 
     const systemInstruction = `You are a curriculum expert and Board Exam question paper designer for Class ${classLevel || "12"} (${board || "CBSE"}).
 Generate ${numQuestions} highly relevant, concept-checking Previous Year Multiple Choice Questions (MCQs) for the subject "${subject || "Science"}" and the topic/chapter "${chapter || "General Recall"}".
@@ -452,7 +453,7 @@ The response MUST adhere strictly to the JSON schema specified, providing an arr
     }
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.7-flash",
+      model: targetModel,
       contents: userPrompt,
       config: {
         systemInstruction,
@@ -486,6 +487,33 @@ The response MUST adhere strictly to the JSON schema specified, providing an arr
     }
 
     const quizData = JSON.parse(responseText.trim());
+
+    // Shuffle options to prevent model bias (e.g., always making option B or C correct)
+    if (quizData.questions && Array.isArray(quizData.questions)) {
+      quizData.questions = quizData.questions.map((q: any) => {
+        if (!q.options || !Array.isArray(q.options) || q.correctIndex === undefined) return q;
+        
+        // Create an array of option objects tracking their original index
+        const optionsWithOriginalIndex = q.options.map((opt: string, i: number) => ({ text: opt, originalIndex: i }));
+        
+        // Shuffle the options using Fisher-Yates
+        for (let i = optionsWithOriginalIndex.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [optionsWithOriginalIndex[i], optionsWithOriginalIndex[j]] = [optionsWithOriginalIndex[j], optionsWithOriginalIndex[i]];
+        }
+        
+        // Find the new index of the correct answer
+        const newCorrectIndex = optionsWithOriginalIndex.findIndex((opt) => opt.originalIndex === q.correctIndex);
+        
+        // Return updated question
+        return {
+          ...q,
+          options: optionsWithOriginalIndex.map((opt) => opt.text),
+          correctIndex: newCorrectIndex !== -1 ? newCorrectIndex : 0, 
+        };
+      });
+    }
+
     res.json(quizData);
   } catch (err: any) {
     console.error("Gemini Quiz Error (Using Fallback):", err);
@@ -652,8 +680,9 @@ Generate a structured study roadmap and advice. Adhere strictly to the JSON sche
 // Endpoint: Generate subjective board-exam question(s)
 app.post("/api/gemini/subjective-question", async (req, res) => {
   try {
-    const { classLevel, board, subject, chapter, count } = req.body;
+    const { classLevel, board, subject, chapter, count, isPremiumTier } = req.body;
     const numQuestions = count || 1;
+    const targetModel = isPremiumTier === false ? "gemini-3.1-flash-lite" : "gemini-3.7-flash";
 
     if (numQuestions > 1) {
       const systemInstruction = `You are a CBSE and ICSE Senior Board Examiner and question paper curator.
@@ -662,7 +691,7 @@ Ensure each requires a descriptive or analytical response (with derivations, equ
 The response MUST fit the specified JSON schema strictly.\n${board === "State Board" ? "CRITICAL: You MUST generate the question statements, keywords, and guidelines entirely in Hindi." : ""}`;
 
       const response = await generateContentWithRetry({
-        model: "gemini-3.7-flash",
+        model: targetModel,
         contents: `Generate ${numQuestions} realistic 3-mark or 5-mark subjective board exam questions with answer guidelines for Class ${classLevel || "12"} ${board || "CBSE"}, Subject: ${subject}, Chapter: ${chapter}.`,
         config: {
           systemInstruction,
@@ -709,7 +738,7 @@ Ensure it requires a descriptive or analytical response (with derivations, equat
 The response MUST fit the specified JSON schema strictly.\n${board === "State Board" ? "CRITICAL: You MUST generate the question statement, keywords, and guidelines entirely in Hindi." : ""}`;
 
       const response = await generateContentWithRetry({
-        model: "gemini-3.7-flash",
+        model: targetModel,
         contents: `Generate one realistic 3-mark or 5-mark subjective board exam question with answer guidelines for Class ${classLevel || "12"} ${board || "CBSE"}, Subject: ${subject}, Chapter: ${chapter}.`,
         config: {
           systemInstruction,
@@ -750,7 +779,8 @@ The response MUST fit the specified JSON schema strictly.\n${board === "State Bo
 // Endpoint: Evaluate subjective board answer
 app.post("/api/gemini/evaluate-answer", async (req, res) => {
   try {
-    const { question, studentAnswer, marks, subject, chapter, board } = req.body;
+    const { question, studentAnswer, marks, subject, chapter, board, isPremiumTier } = req.body;
+    const targetModel = isPremiumTier === false ? "gemini-3.1-flash-lite" : "gemini-3.7-flash";
 
     const prompt = `Question: "${question}"
 Max Marks: ${marks || 5}
@@ -765,7 +795,7 @@ Analyze the student's answer word-for-word. Check if key definitions, relations,
 Fill the JSON schema carefully with constructive remarks.\n${board === "State Board" ? "CRITICAL: You MUST write all constructive remarks, feedback, improvement tips, and the model topper answer entirely in Hindi." : ""}`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.7-flash",
+      model: targetModel,
       contents: prompt,
       config: {
         systemInstruction,

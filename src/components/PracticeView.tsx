@@ -86,7 +86,6 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [timeSpent, setTimeSpent] = useState<number[]>([]);
   const timerRef = React.useRef<NodeJS.Timeout | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [isFetchingMore, setIsFetchingMore] = useState(false);
 
   // --- TAB 1: AI Generated Quiz State ---
   const [questions, setQuestions] = useSessionState<AIQuestion[]>("pv_questions", []);
@@ -133,7 +132,6 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     }
 
     setIsLoading(true);
-    setIsFetchingMore(false);
     setQuestions([]);
     setCurrentQuestionIndex(0);
     setFeedback(null);
@@ -163,78 +161,58 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
       .map((t) => t.questionText)
       .slice(-50);
 
-    const initialBatchCount = Math.min(3, questionCount);
-
     try {
-      // First API Call: Fetch initial 3 questions for fast display (~1-2s wait time)
-      const response = await fetch("/api/gemini/quiz", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          classLevel: profile?.classLevel || "12",
-          board: profile?.board || "CBSE",
-          subject: subName,
-          chapter: selectedChapters.join(", "),
-          previousQuestions,
-          count: initialBatchCount,
-        }),
-      });
+      // Fetch all questions in chunks of 5 to prevent proxy timeouts,
+      // but keep the loading state active until all are fetched.
+      const maxPerRequest = 5;
+      let allGeneratedQuestions: any[] = [];
+      let remainingCount = questionCount;
+      let currentPrevious = [...previousQuestions];
 
-      if (!response.ok) {
-        throw new Error("Failed to contact server-side AI.");
+      while (remainingCount > 0) {
+        const fetchCount = Math.min(maxPerRequest, remainingCount);
+        
+        const response = await fetch("/api/gemini/quiz", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            classLevel: profile?.classLevel || "12",
+            board: profile?.board || "CBSE",
+            subject: subName,
+            chapter: selectedChapters.join(", "),
+            previousQuestions: currentPrevious,
+            count: fetchCount,
+            isPremiumTier: access.isFree, // Use premium model if using daily free limit, else use standard model
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to contact server-side AI.");
+        }
+
+        const data = await response.json();
+        if (data.questions && data.questions.length > 0) {
+          const generatedQuestions = data.questions.map((q: any) => ({
+            question: q.question,
+            options: q.options,
+            correctIndex: q.correctIndex,
+            explanation: q.explanation,
+            subject: selectedSub,
+            chapter: selectedChapters.join(", "),
+          }));
+          
+          allGeneratedQuestions = [...allGeneratedQuestions, ...generatedQuestions];
+          currentPrevious = [...currentPrevious, ...generatedQuestions.map((q: any) => q.question)];
+        } else {
+          break; // Stop if no questions returned to prevent infinite loop
+        }
+        
+        remainingCount -= fetchCount;
       }
 
-      const data = await response.json();
-      if (data.questions && data.questions.length > 0) {
-        const initialQuestions = data.questions.map((q: any) => ({
-          question: q.question,
-          options: q.options,
-          correctIndex: q.correctIndex,
-          explanation: q.explanation,
-          subject: selectedSub,
-          chapter: selectedChapters.join(", "),
-        }));
-
-        setQuestions(initialQuestions);
-        setIsLoading(false); // User can immediately begin solving Question 1!
-
-        // If user requested more than 3 questions, fetch remaining in background
-        if (questionCount > initialBatchCount) {
-          setIsFetchingMore(true);
-          const updatedPrevious = [
-            ...previousQuestions,
-            ...initialQuestions.map((q: any) => q.question)
-          ];
-
-          fetch("/api/gemini/quiz", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              classLevel: profile?.classLevel || "12",
-              board: profile?.board || "CBSE",
-              subject: subName,
-              chapter: selectedChapters.join(", "),
-              previousQuestions: updatedPrevious,
-              count: questionCount - initialBatchCount,
-            }),
-          })
-            .then((res) => res.json())
-            .then((moreData) => {
-              if (moreData.questions && moreData.questions.length > 0) {
-                const moreQuestions = moreData.questions.map((q: any) => ({
-                  question: q.question,
-                  options: q.options,
-                  correctIndex: q.correctIndex,
-                  explanation: q.explanation,
-                  subject: selectedSub,
-                  chapter: selectedChapters.join(", "),
-                }));
-                setQuestions((prev) => [...prev, ...moreQuestions]);
-              }
-            })
-            .catch((e) => console.error("Error fetching remaining questions in background:", e))
-            .finally(() => setIsFetchingMore(false));
-        }
+      if (allGeneratedQuestions.length > 0) {
+        setQuestions(allGeneratedQuestions);
+        setIsLoading(false);
       } else {
         throw new Error("No questions returned.");
       }
@@ -644,7 +622,7 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
                   </div>
                 </div>
                 <div className="space-y-1.5 max-w-sm">
-                  <p className="text-base font-bold text-white">Gemini is creating a custom question...</p>
+                  <p className="text-base font-bold text-white">Gemini is curating your mock test...</p>
                   <p className="text-xs text-[#91ab9d] leading-relaxed">
                     "Active testing is 150% more efficient for recall compared to rereading notes passively."
                   </p>
