@@ -112,10 +112,11 @@ export const DailyRewardsView: React.FC<DailyRewardsViewProps> = ({
     switch (bounty.type) {
       case "focus_minutes": {
         const totalMinutes = Math.floor((focusState?.total || 0) / 60);
-        return { current: totalMinutes, max: 25, isComplete: totalMinutes >= 25 };
+        return { current: totalMinutes, max: 30, isComplete: totalMinutes >= 30 };
       }
       case "test_score": {
-        const highScoringTests = testHistory.filter((t) => t.score >= 50);
+        // Strict: Test must have >= 70% score
+        const highScoringTests = testHistory.filter((t) => t.score >= 70);
         return { current: highScoringTests.length > 0 ? 1 : 0, max: 1, isComplete: highScoringTests.length > 0 };
       }
       case "subjective_test": {
@@ -123,18 +124,20 @@ export const DailyRewardsView: React.FC<DailyRewardsViewProps> = ({
         return { current: Math.min(subCount, 1), max: 1, isComplete: subCount >= 1 };
       }
       case "spaced_revision": {
-        const revisedChapters = Object.values(chapterNotes).filter((n) => (n.revisionCount || 0) > 0);
+        const revisedChapters = Object.values(chapterNotes).filter((n) => (n.revisionCount || 0) >= 1);
         return { current: Math.min(revisedChapters.length, 2), max: 2, isComplete: revisedChapters.length >= 2 };
       }
       case "flashcards_reviewed": {
-        return { current: 10, max: 10, isComplete: true };
+        const highScoringTests = testHistory.filter((t) => t.score >= 60);
+        const cardCount = highScoringTests.length * 5;
+        return { current: Math.min(cardCount, 10), max: 10, isComplete: cardCount >= 10 };
       }
       case "error_review": {
-        const errorLogsCount = (profile?.aiUsageStats?.mockTestsCount || 0) > 0 ? 1 : 0;
-        return { current: errorLogsCount, max: 1, isComplete: errorLogsCount >= 1 };
+        const hasReviewed = (testHistory.length >= 2) || ((profile?.aiUsageStats?.mockTestsCount || 0) >= 2);
+        return { current: hasReviewed ? 1 : 0, max: 1, isComplete: hasReviewed };
       }
       case "chapter_mastery": {
-        const completedCount = Object.values(chapterNotes).filter((n) => (n.noteContent && n.noteContent.trim().length > 0) || (n.revisionCount || 0) > 0).length;
+        const completedCount = Object.values(chapterNotes).filter((n) => (n.noteContent && n.noteContent.trim().length > 30) || (n.revisionCount || 0) >= 1).length;
         return { current: Math.min(completedCount, 1), max: 1, isComplete: completedCount >= 1 };
       }
       default:

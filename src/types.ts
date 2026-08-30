@@ -27,7 +27,7 @@ export interface StudentProfile {
   xp?: number;
   level?: number;
   hagguCoins?: number;
-  theme?: "dark" | "light" | "anime" | "diwali" | "rakshabandhan" | "matrix" | "synthwave" | "hologram";
+  theme?: "dark" | "light" | "anime" | "janmashtami" | "matrix" | "synthwave" | "hologram";
   inventory?: UserInventory;
   equippedTitle?: string;
   aiUsageStats?: {

@@ -841,10 +841,8 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
   const themeClass =
     activeTheme === "anime"
       ? "theme-anime bg-[#14051a] text-pink-100 selection:bg-pink-500 selection:text-white"
-      : activeTheme === "diwali"
-      ? "theme-diwali bg-[#160800] text-amber-100 selection:bg-amber-500 selection:text-black"
-      : activeTheme === "rakshabandhan"
-      ? "theme-rakshabandhan bg-[#180208] text-rose-100 selection:bg-rose-500 selection:text-white"
+      : activeTheme === "janmashtami"
+      ? "theme-janmashtami bg-[#03071e] text-cyan-100 selection:bg-cyan-500 selection:text-black"
       : activeTheme === "matrix"
       ? "theme-matrix bg-[#010c05] text-emerald-300 font-mono selection:bg-emerald-500 selection:text-black"
       : activeTheme === "synthwave"
@@ -864,15 +862,13 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
       <header className="lg:hidden h-16 border-b border-white/5 bg-[#0f172a]/90 backdrop-blur-md px-4 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-2">
           <div className="h-8 w-8 rounded-lg bg-blue-500 text-white font-black text-xs flex items-center justify-center">
-            {activeTheme === "anime" ? "🌸" : activeTheme === "diwali" ? "🪔" : activeTheme === "rakshabandhan" ? "🧵" : activeTheme === "matrix" ? ">_" : activeTheme === "synthwave" ? "🌆" : activeTheme === "hologram" ? "💎" : "PW"}
+            {activeTheme === "anime" ? "🌸" : activeTheme === "janmashtami" ? "🪈" : activeTheme === "matrix" ? ">_" : activeTheme === "synthwave" ? "🌆" : activeTheme === "hologram" ? "💎" : "PW"}
           </div>
           <span className="font-black font-display text-white text-sm tracking-tight">
             {activeTheme === "anime"
               ? "SHONEN WALLAH"
-              : activeTheme === "diwali"
-              ? "DEEPAWALI VIDYA"
-              : activeTheme === "rakshabandhan"
-              ? "RAKSHA ABHYAS"
+              : activeTheme === "janmashtami"
+              ? "JANMASHTAMI ABHYAS"
               : activeTheme === "matrix"
               ? "SYS://PRACTICE"
               : activeTheme === "synthwave"
@@ -914,10 +910,8 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                   className={`h-12 w-12 rounded-xl text-white font-black text-lg flex items-center justify-center relative overflow-hidden transition-all duration-500 ${
                     activeTheme === "anime"
                       ? "bg-gradient-to-br from-pink-500 via-purple-600 to-cyan-400 shadow-[0_0_25px_rgba(236,72,153,0.6)] ring-1 ring-pink-300"
-                      : activeTheme === "diwali"
-                      ? "bg-gradient-to-br from-amber-400 via-amber-600 to-red-600 shadow-[0_0_25px_rgba(245,158,11,0.7)] ring-1 ring-amber-300"
-                      : activeTheme === "rakshabandhan"
-                      ? "bg-gradient-to-br from-rose-600 via-red-700 to-amber-500 shadow-[0_0_25px_rgba(225,29,72,0.6)] ring-1 ring-rose-300"
+                      : activeTheme === "janmashtami"
+                      ? "bg-gradient-to-br from-cyan-400 via-blue-700 to-amber-400 shadow-[0_0_25px_rgba(6,182,212,0.7)] ring-1 ring-cyan-300"
                       : activeTheme === "matrix"
                       ? "bg-emerald-950 border border-emerald-400 text-emerald-400 shadow-[0_0_25px_rgba(34,197,94,0.7)] font-mono"
                       : activeTheme === "synthwave"
@@ -928,17 +922,15 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                   }`}
                 >
                   <span className="relative z-10 text-base">
-                    {activeTheme === "anime" ? "🌸" : activeTheme === "diwali" ? "🪔" : activeTheme === "rakshabandhan" ? "🧵" : activeTheme === "matrix" ? ">_" : activeTheme === "synthwave" ? "🌆" : activeTheme === "hologram" ? "💎" : "PW"}
+                    {activeTheme === "anime" ? "🌸" : activeTheme === "janmashtami" ? "🪈" : activeTheme === "matrix" ? ">_" : activeTheme === "synthwave" ? "🌆" : activeTheme === "hologram" ? "💎" : "PW"}
                   </span>
                 </div>
                 <div>
                   <h2 className="font-black font-display text-white text-base leading-none tracking-wide flex items-center gap-2">
                     {activeTheme === "anime"
                       ? "SHONEN WALLAH"
-                      : activeTheme === "diwali"
-                      ? "DEEPAWALI VIDYA"
-                      : activeTheme === "rakshabandhan"
-                      ? "RAKSHA ABHYAS"
+                      : activeTheme === "janmashtami"
+                      ? "JANMASHTAMI ABHYAS"
                       : activeTheme === "matrix"
                       ? "SYS://PRACTICE_CORE"
                       : activeTheme === "synthwave"
@@ -951,10 +943,8 @@ const getSubjectSetKey = (classLevel: string, stream: string) => {
                   <span className="text-[10px] text-blue-400/80 font-semibold mt-1 block uppercase tracking-widest">
                     {activeTheme === "anime"
                       ? "🌸 Limitless Power"
-                      : activeTheme === "diwali"
-                      ? "🪔 Jyoti & Knowledge"
-                      : activeTheme === "rakshabandhan"
-                      ? "🧵 Sacred Dedication"
+                      : activeTheme === "janmashtami"
+                      ? "🪈 Shree Krishna Kripa"
                       : activeTheme === "matrix"
                       ? "0x7F // LEVEL_MAX"
                       : activeTheme === "synthwave"

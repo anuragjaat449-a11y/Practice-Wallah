@@ -42,15 +42,15 @@ async function generateContentWithRetry(params: any, retries = 2) {
     throw new Error("GEMINI_API_KEY environment variable is required. Please set it in the AI Studio Settings menu.");
   }
 
-  const requestedModel = params.model || "gemini-3.7-flash";
+  const requestedModel = params.model || "gemini-3.1-flash-lite";
   const modelCascade: string[] = [];
 
-  if (requestedModel === "gemini-3.7-flash") {
-    modelCascade.push("gemini-3.7-flash", "gemini-2.5-flash", "gemini-3.1-flash-lite");
+  if (requestedModel === "gemini-3.1-flash-lite") {
+    modelCascade.push("gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3.7-flash");
   } else if (requestedModel.includes("pro")) {
-    modelCascade.push(requestedModel, "gemini-2.5-pro", "gemini-3.7-flash", "gemini-2.5-flash");
+    modelCascade.push(requestedModel, "gemini-3.1-pro-preview", "gemini-3.1-flash-lite");
   } else {
-    modelCascade.push(requestedModel, "gemini-2.5-flash", "gemini-3.1-flash-lite");
+    modelCascade.push(requestedModel, "gemini-3.1-flash-lite", "gemini-2.5-flash-lite");
   }
 
   // Remove duplicates while maintaining priority order
@@ -383,7 +383,7 @@ function fallbackEvaluateMockTest(questions: any[], answers: any, answerKey: str
 
 
 // Endpoint: AI Chat Support with multi-model capability
-// Models supported: gemini-3.1-flash-lite (fast), gemini-3.7-flash (smart), gemini-3.1-pro-preview (reasoning)
+// Models supported: gemini-3.1-flash-lite (fast & default), gemini-3.7-flash (smart), gemini-3.1-pro-preview (reasoning)
 app.post("/api/gemini/chat", async (req, res) => {
   try {
     const { messages, model, classLevel, board, stream, currentSubject } = req.body;
@@ -392,7 +392,7 @@ app.post("/api/gemini/chat", async (req, res) => {
       return res.status(400).json({ error: "Invalid messages array." });
     }
 
-    const selectedModel = model || "gemini-3.7-flash";
+    const selectedModel = model || "gemini-3.1-flash-lite";
 
     // System instruction explaining the AI Tutor's role and tone
     const systemInstruction = `You are "PW AI Tutor", a premium, friendly, highly capable, and encouraging academic mentor for Class ${classLevel || "12"} under the ${board || "CBSE"} board.
@@ -435,7 +435,7 @@ app.post("/api/gemini/quiz", async (req, res) => {
   try {
     const { classLevel, board, subject, chapter, previousQuestions, count, isPremiumTier } = req.body;
     const numQuestions = count || 10;
-    const targetModel = isPremiumTier === false ? "gemini-3.1-flash-lite" : "gemini-3.7-flash";
+    const targetModel = "gemini-3.1-flash-lite";
 
     const systemInstruction = `You are a curriculum expert and Board Exam question paper designer for Class ${classLevel || "12"} (${board || "CBSE"}).
 Generate ${numQuestions} highly relevant, concept-checking Previous Year Multiple Choice Questions (MCQs) for the subject "${subject || "Science"}" and the topic/chapter "${chapter || "General Recall"}".
@@ -549,7 +549,7 @@ Review the student's mistake, explain it beautifully, and provide precise action
 Adhere strictly to the requested JSON schema.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.7-flash",
+      model: "gemini-3.1-flash-lite",
       contents: prompt,
       config: {
         systemInstruction,
@@ -624,7 +624,7 @@ Provide a structured, weekly rhythm, focus strategies, and specific subject prio
 Generate a structured study roadmap and advice. Adhere strictly to the JSON schema provided.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.7-flash",
+      model: "gemini-3.1-flash-lite",
       contents: prompt,
       config: {
         systemInstruction,
@@ -682,7 +682,7 @@ app.post("/api/gemini/subjective-question", async (req, res) => {
   try {
     const { classLevel, board, subject, chapter, count, isPremiumTier } = req.body;
     const numQuestions = count || 1;
-    const targetModel = isPremiumTier === false ? "gemini-3.1-flash-lite" : "gemini-3.7-flash";
+    const targetModel = "gemini-3.1-flash-lite";
 
     if (numQuestions > 1) {
       const systemInstruction = `You are a CBSE and ICSE Senior Board Examiner and question paper curator.
@@ -780,7 +780,7 @@ The response MUST fit the specified JSON schema strictly.\n${board === "State Bo
 app.post("/api/gemini/evaluate-answer", async (req, res) => {
   try {
     const { question, studentAnswer, marks, subject, chapter, board, isPremiumTier } = req.body;
-    const targetModel = isPremiumTier === false ? "gemini-3.1-flash-lite" : "gemini-3.7-flash";
+    const targetModel = "gemini-3.1-flash-lite";
 
     const prompt = `Question: "${question}"
 Max Marks: ${marks || 5}
@@ -840,7 +840,7 @@ Create an incredibly rich, high-yield single-page revision notes "cheat sheet" s
 Adhere strictly to the JSON schema.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.7-flash",
+      model: "gemini-3.1-flash-lite",
       contents: `Generate revision cheatsheet details for Subject: ${subject}, Chapter/Topic: ${chapter}.`,
       config: {
         systemInstruction,
@@ -906,7 +906,7 @@ Provide step-by-step rigorous derivations, variable charts with standard SI unit
 Return the output strictly matching the requested JSON schema.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.7-flash",
+      model: "gemini-3.1-flash-lite",
       contents: `Provide complete mathematical derivation details and a high-yield practice numerical for: "${concept}". Topic: ${chapter}, Subject: ${subject}.`,
       config: {
         systemInstruction,
@@ -989,7 +989,7 @@ Provide the official chapter/unit weightage blueprint, highest frequency questio
 Adhere strictly to the requested JSON schema structure.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.7-flash",
+      model: "gemini-3.1-flash-lite",
       contents: `Provide syllabus board blueprint details for Class ${classLevel || "12"} ${board || "CBSE"}, Subject: ${subject}.`,
       config: {
         systemInstruction,
@@ -1069,7 +1069,7 @@ ${noteContent}
 Generate a beautiful, comprehensive, exam-focused Markdown cheat sheet summarizing these notes. Include clear sub-headings, list points, and highlight critical equations.`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.7-flash",
+      model: "gemini-3.1-flash-lite",
       contents,
       config: {
         systemInstruction,
@@ -1110,7 +1110,7 @@ ${noteContent}
 """`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.7-flash",
+      model: "gemini-3.1-flash-lite",
       contents,
       config: {
         systemInstruction,
@@ -1167,7 +1167,7 @@ ${noteContent}
 """`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.7-flash",
+      model: "gemini-3.1-flash-lite",
       contents,
       config: {
         systemInstruction,
@@ -1224,7 +1224,7 @@ If it is a subjective, short-answer, or fill-in-the-blanks question without expl
 Return strictly valid JSON matching the schema.\n${board === "State Board" ? "CRITICAL: Since the board is State Board, you MUST translate all parsed question text and option texts into Hindi. Output everything in Hindi." : ""}`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.7-flash",
+      model: "gemini-3.1-flash-lite",
       contents: `Parse the following question sheet:
 """
 ${questionsText}
@@ -1302,7 +1302,7 @@ ${answerKey}
 """`;
 
     const response = await generateContentWithRetry({
-      model: "gemini-3.7-flash",
+      model: "gemini-3.1-flash-lite",
       contents,
       config: {
         systemInstruction,
@@ -1368,7 +1368,7 @@ ${answerKey}
       const contents = `Test History Data:\n` + JSON.stringify(testHistory.slice(0, 50), null, 2);
 
       const response = await generateContentWithRetry({
-        model: "gemini-3.7-flash",
+        model: "gemini-3.1-flash-lite",
         contents,
         config: {
           systemInstruction,

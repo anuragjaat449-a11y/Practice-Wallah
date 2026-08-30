@@ -1,6 +1,6 @@
 // Festival Themes Auto-Selection & Scheduling Engine
 
-export type FestivalTheme = "diwali" | "rakshabandhan";
+export type FestivalTheme = "janmashtami";
 
 export interface FestivalInfo {
   theme: FestivalTheme;
@@ -11,40 +11,40 @@ export interface FestivalInfo {
 }
 
 export const FESTIVALS: Record<FestivalTheme, FestivalInfo> = {
-  rakshabandhan: {
-    theme: "rakshabandhan",
-    name: "Sacred Raksha Bandhan",
-    hindiName: "शुभ रक्षाबंधन",
-    icon: "🧵",
-    periodDescription: "August Festival Season (Royal Silk & Auspicious Threads)",
-  },
-  diwali: {
-    theme: "diwali",
-    name: "Shubh Deepawali",
-    hindiName: "शुभ दीपावली",
-    icon: "🪔",
-    periodDescription: "Festival of Lights Season (Golden Diyas & Sparks)",
+  janmashtami: {
+    theme: "janmashtami",
+    name: "Shri Krishna Janmashtami",
+    hindiName: "श्री कृष्ण जन्माष्टमी",
+    icon: "🪈",
+    periodDescription: "Divine Janmashtami Mahotsav (Mor Pankh & Celestial Flute)",
   },
 };
 
 /**
+ * Janmashtami dates mapped by year for precision:
+ * Format: { year: { month (0-indexed): number, startDay (1 day before): number, endDay (1 day after): number } }
+ */
+const JANMASHTAMI_SCHEDULE: Record<number, { month: number; startDay: number; endDay: number }> = {
+  2025: { month: 7, startDay: 15, endDay: 17 }, // Aug 15 - Aug 17
+  2026: { month: 8, startDay: 2, endDay: 5 },   // Sept 2 - Sept 5 (Janmashtami on Sept 3-4)
+  2027: { month: 7, startDay: 24, endDay: 26 }, // Aug 24 - Aug 26
+};
+
+/**
  * Returns the currently active festival theme based on real-time calendar date.
- * Festival themes are auto-activated 1 week (7 days) prior to the festival date:
- * - Raksha Bandhan (Aug 10-31): Auto-activates from August 3 (1 week before Aug 10) through August 31.
- * - Deepawali / Diwali (Oct 15 - Nov 25): Auto-activates from October 8 (1 week before Oct 15) through November 25.
+ * Festival theme is active STRICTLY 1 day before through 1 day after Janmashtami.
+ * After that window expires, it automatically reverts to standard theme.
  */
 export function getActiveFestivalTheme(targetDate: Date = new Date()): FestivalTheme | null {
-  const month = targetDate.getMonth(); // 0 = Jan, 7 = Aug, 9 = Oct, 10 = Nov
+  const year = targetDate.getFullYear();
+  const month = targetDate.getMonth();
   const day = targetDate.getDate();
 
-  // Raksha Bandhan: 1 week before Aug 10 (Aug 3) through Aug 31
-  if (month === 7 && day >= 3 && day <= 31) {
-    return "rakshabandhan";
-  }
+  const schedule = JANMASHTAMI_SCHEDULE[year] || { month: 8, startDay: 2, endDay: 5 };
 
-  // Deepawali: 1 week before Oct 15 (Oct 8) through Nov 25
-  if ((month === 9 && day >= 8) || (month === 10 && day <= 25)) {
-    return "diwali";
+  // Active only 1 day before to 1 day after Janmashtami
+  if (month === schedule.month && day >= schedule.startDay && day <= schedule.endDay) {
+    return "janmashtami";
   }
 
   return null;

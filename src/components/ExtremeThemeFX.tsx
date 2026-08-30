@@ -48,8 +48,7 @@ export const ExtremeThemeFX: React.FC<ExtremeThemeFXProps> = ({ theme = "dark" }
     // Setup initial count
     const count =
       theme === "anime" ? 45 :
-      theme === "diwali" ? 60 :
-      theme === "rakshabandhan" ? 40 :
+      theme === "janmashtami" ? 55 :
       theme === "matrix" ? 70 :
       theme === "synthwave" ? 35 :
       theme === "hologram" ? 50 : 25;
@@ -74,33 +73,20 @@ export const ExtremeThemeFX: React.FC<ExtremeThemeFXProps> = ({ theme = "dark" }
           angle: Math.random() * 360,
           spin: (Math.random() - 0.5) * 2,
         };
-      } else if (theme === "diwali") {
-        // Diya sparklers, firework embers, golden glitter
-        const isSpark = Math.random() > 0.4;
+      } else if (theme === "janmashtami") {
+        // Peacock feather particles, celestial sparks & divine golden dust
+        const isFeatherMote = Math.random() > 0.4;
         particles[index] = {
           x: Math.random() * width,
-          y: initial ? Math.random() * height : height + 10,
-          size: isSpark ? Math.random() * 3.5 + 1.5 : Math.random() * 6 + 3,
-          speedX: (Math.random() - 0.5) * 1.8,
-          speedY: -(Math.random() * 2.2 + 0.8), // rises up like sparks
-          color: isSpark
-            ? Math.random() > 0.6 ? "#fbbf24" : Math.random() > 0.3 ? "#f97316" : "#ef4444"
+          y: initial ? Math.random() * height : -20,
+          size: isFeatherMote ? Math.random() * 6 + 3 : Math.random() * 3 + 1.5,
+          speedX: Math.sin(Math.random() * Math.PI) * 1.2 + (Math.random() - 0.5) * 0.6,
+          speedY: Math.random() * 1.5 + 0.6,
+          color: isFeatherMote
+            ? Math.random() > 0.5 ? "#06b6d4" : Math.random() > 0.25 ? "#10b981" : "#facc15"
             : "#fde047",
-          alpha: Math.random() * 0.8 + 0.2,
+          alpha: Math.random() * 0.7 + 0.25,
           maxAlpha: 0.9,
-          decay: Math.random() * 0.005 + 0.002,
-        };
-      } else if (theme === "rakshabandhan") {
-        // Auspicious golden threads, vermilion red & saffron particles
-        particles[index] = {
-          x: Math.random() * width,
-          y: initial ? Math.random() * height : Math.random() * height,
-          size: Math.random() * 4 + 2,
-          speedX: (Math.random() - 0.5) * 0.8,
-          speedY: (Math.random() - 0.5) * 0.8,
-          color: Math.random() > 0.6 ? "#e11d48" : Math.random() > 0.3 ? "#f59e0b" : "#fbbf24",
-          alpha: Math.random() * 0.7 + 0.2,
-          maxAlpha: 0.85,
           angle: Math.random() * 360,
           spin: (Math.random() - 0.5) * 1.5,
         };
@@ -188,13 +174,15 @@ export const ExtremeThemeFX: React.FC<ExtremeThemeFXProps> = ({ theme = "dark" }
           ctx.beginPath();
           ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
           ctx.fill();
-        } else if (theme === "diwali") {
-          // Glowing sparkler
-          ctx.shadowBlur = 12;
+        } else if (theme === "janmashtami") {
+          // Glowing Peacock feather motes / celestial stars
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.angle || 0) * (Math.PI / 180));
+          ctx.shadowBlur = 10;
           ctx.shadowColor = p.color;
           ctx.fillStyle = p.color;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, p.size, p.size * 0.45, 0, 0, Math.PI * 2);
           ctx.fill();
         } else {
           ctx.fillStyle = p.color;
@@ -248,29 +236,16 @@ export const ExtremeThemeFX: React.FC<ExtremeThemeFXProps> = ({ theme = "dark" }
         </>
       )}
 
-      {theme === "diwali" && (
+      {theme === "janmashtami" && (
         <>
-          {/* Golden Radiance & Diya Light Dome */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.22),transparent_70%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(239,68,68,0.2),transparent_70%)]" />
-          {/* Festive Garland Rangoli Grid pattern overlay */}
-          <div className="absolute inset-0 bg-[radial-gradient(rgba(251,191,36,0.08)_1px,transparent_1px)] [background-size:24px_24px] opacity-70" />
-          <div className="absolute top-2 right-4 flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/50 text-amber-300 text-[10px] font-black uppercase tracking-widest backdrop-blur-md shadow-[0_0_15px_rgba(245,158,11,0.4)]">
-            <Flame className="h-3 w-3 text-amber-400 animate-bounce" />
-            <span>🪔 SHUBH DEEPAWALI EDITION</span>
-          </div>
-        </>
-      )}
-
-      {theme === "rakshabandhan" && (
-        <>
-          {/* Sacred Vermilion & Saffron Silk Glow */}
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(225,29,72,0.2),transparent_65%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_100%_100%,rgba(245,158,11,0.18),transparent_65%)]" />
-          <div className="absolute inset-0 bg-[repeating-linear-gradient(135deg,rgba(225,29,72,0.02)_0px,rgba(225,29,72,0.02)_15px,rgba(245,158,11,0.03)_15px,rgba(245,158,11,0.03)_30px)]" />
-          <div className="absolute top-2 right-4 flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/25 border border-rose-400/50 text-rose-200 text-[10px] font-black uppercase tracking-widest backdrop-blur-md shadow-[0_0_15px_rgba(225,29,72,0.3)]">
-            <Heart className="h-3 w-3 text-rose-400" />
-            <span>🧵 SACRED RAKSHA BANDHAN</span>
+          {/* Midnight Sapphire & Divine Gold Celestial Dome */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(6,182,212,0.22),transparent_70%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(250,204,21,0.18),transparent_70%)]" />
+          {/* Peacock Feather celestial sparkle pattern */}
+          <div className="absolute inset-0 bg-[radial-gradient(rgba(6,182,212,0.08)_1px,transparent_1px)] [background-size:24px_24px] opacity-70" />
+          <div className="absolute top-2 right-4 flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/25 border border-cyan-400/50 text-cyan-200 text-[10px] font-black uppercase tracking-widest backdrop-blur-md shadow-[0_0_15px_rgba(6,182,212,0.4)]">
+            <Sparkles className="h-3 w-3 text-cyan-300 animate-pulse" />
+            <span>🪈 SHRI KRISHNA JANMASHTAMI</span>
           </div>
         </>
       )}

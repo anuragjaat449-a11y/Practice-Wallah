@@ -34,10 +34,8 @@ export const AchievementCelebrationModal: React.FC<AchievementModalProps> = ({
       const colors =
         theme === "anime"
           ? ["#ec4899", "#a855f7", "#38bdf8", "#fb7185"]
-          : theme === "diwali"
-          ? ["#fbbf24", "#f59e0b", "#ef4444", "#ffffff"]
-          : theme === "rakshabandhan"
-          ? ["#e11d48", "#f59e0b", "#fb7185", "#ffd700"]
+          : theme === "janmashtami"
+          ? ["#06b6d4", "#facc15", "#10b981", "#38bdf8", "#ffffff"]
           : theme === "matrix"
           ? ["#22c55e", "#4ade80", "#86efac", "#15803d"]
           : theme === "synthwave"
@@ -73,10 +71,8 @@ export const AchievementCelebrationModal: React.FC<AchievementModalProps> = ({
         className={`relative w-full max-w-md p-6 rounded-3xl border text-center shadow-2xl overflow-hidden ${
           theme === "anime"
             ? "bg-slate-950/90 border-pink-500 shadow-[0_0_50px_rgba(236,72,153,0.5)]"
-            : theme === "diwali"
-            ? "bg-[#250f02]/95 border-amber-400 shadow-[0_0_50px_rgba(245,158,11,0.6)]"
-            : theme === "rakshabandhan"
-            ? "bg-[#2a040e]/95 border-rose-500 shadow-[0_0_50px_rgba(225,29,72,0.6)]"
+            : theme === "janmashtami"
+            ? "bg-[#061539]/95 border-cyan-400 shadow-[0_0_50px_rgba(6,182,212,0.6)]"
             : theme === "matrix"
             ? "bg-black/95 border-emerald-400 font-mono shadow-[0_0_50px_rgba(34,197,94,0.6)]"
             : theme === "synthwave"
@@ -89,10 +85,8 @@ export const AchievementCelebrationModal: React.FC<AchievementModalProps> = ({
           className={`absolute -top-24 left-1/2 -translate-x-1/2 w-48 h-48 rounded-full blur-3xl opacity-60 pointer-events-none ${
             theme === "anime"
               ? "bg-pink-500"
-              : theme === "diwali"
-              ? "bg-amber-500"
-              : theme === "rakshabandhan"
-              ? "bg-rose-500"
+              : theme === "janmashtami"
+              ? "bg-cyan-500"
               : theme === "matrix"
               ? "bg-emerald-500"
               : "bg-blue-500"
@@ -115,10 +109,8 @@ export const AchievementCelebrationModal: React.FC<AchievementModalProps> = ({
             className={`w-20 h-20 rounded-2xl flex items-center justify-center text-white shadow-xl ${
               theme === "anime"
                 ? "bg-gradient-to-br from-pink-500 to-purple-600 shadow-[0_0_30px_rgba(236,72,153,0.8)] ring-2 ring-pink-300"
-                : theme === "diwali"
-                ? "bg-gradient-to-br from-amber-400 to-red-600 shadow-[0_0_30px_rgba(245,158,11,0.9)] ring-2 ring-amber-300"
-                : theme === "rakshabandhan"
-                ? "bg-gradient-to-br from-rose-600 to-amber-500 shadow-[0_0_30px_rgba(225,29,72,0.8)] ring-2 ring-rose-300"
+                : theme === "janmashtami"
+                ? "bg-gradient-to-br from-cyan-400 via-blue-600 to-amber-400 shadow-[0_0_30px_rgba(6,182,212,0.9)] ring-2 ring-cyan-300"
                 : theme === "matrix"
                 ? "bg-emerald-950 border-2 border-emerald-400 shadow-[0_0_30px_rgba(34,197,94,0.8)] text-emerald-400"
                 : "bg-gradient-to-br from-blue-500 to-indigo-600 shadow-[0_0_25px_rgba(59,130,246,0.6)]"
@@ -126,8 +118,8 @@ export const AchievementCelebrationModal: React.FC<AchievementModalProps> = ({
           >
             {theme === "anime" ? (
               <Zap className="w-10 h-10 animate-bounce" />
-            ) : theme === "diwali" ? (
-              <Flame className="w-10 h-10 animate-bounce" />
+            ) : theme === "janmashtami" ? (
+              <Sparkles className="w-10 h-10 animate-bounce text-yellow-300" />
             ) : (
               <Trophy className="w-10 h-10 animate-bounce" />
             )}

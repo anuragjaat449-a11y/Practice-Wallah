@@ -69,12 +69,52 @@ export const CHAPTER_MAP: Record<string, string[]> = {
   eco_12: ["National Income", "Money & Banking", "Determination of Income", "Government Budget", "Balance of Payments", "Indian Economy on the Eve of Independence", "Economic Reforms"]
 };
 
-export const INITIAL_FORMULAS: Record<string, string[]> = {};
+export const INITIAL_FORMULAS: Record<string, string[]> = {
+  physics_12: [
+    "Coulomb's Law: F = (1 / 4πε₀) · (|q₁q₂| / r²)",
+    "Electric Field: E = F / q = (1 / 4πε₀) · (q / r²)",
+    "Gauss's Law: ∮ E · dA = q_enclosed / ε₀",
+    "Capacitance: C = Q / V = ε₀A / d (Parallel Plate)",
+    "Ohm's Law: V = IR, Current Density: J = σE = nevd",
+    "Biot-Savart Law: dB = (μ₀ / 4π) · (I dl × r̂) / r²",
+    "Faraday's Law: ε = -dΦ_B / dt",
+    "Photoelectric Equation: E = hν = W₀ + KE_max = hν₀ + ½mv²_max",
+    "de Broglie Wavelength: λ = h / p = h / (mv)",
+  ],
+  math_12: [
+    "Derivative of sin(x) = cos(x), cos(x) = -sin(x), tan(x) = sec²(x)",
+    "Integration by Parts: ∫ u v dx = u ∫ v dx - ∫ (u' ∫ v dx) dx",
+    "Matrix Inverse: A⁻¹ = (1 / |A|) · adj(A)",
+    "Dot Product: a · b = |a||b| cos(θ), Cross Product: |a × b| = |a||b| sin(θ)",
+    "Bayes' Theorem: P(A|B) = [P(B|A) · P(A)] / P(B)",
+  ],
+  chemistry_12: [
+    "Raoult's Law: P_A = P°_A · x_A",
+    "Nernst Equation: E_cell = E°_cell - (0.0591 / n) · log(Q) at 298K",
+    "Arrhenius Equation: k = A · e^(-E_a / RT)",
+    "First Order Kinetics: k = (2.303 / t) · log([A]₀ / [A]), t_1/2 = 0.693 / k",
+    "Osmotic Pressure: π = CRT = (n / V)RT",
+  ],
+  science_10: [
+    "Mirror Formula: 1/f = 1/v + 1/u, Magnification: m = -v/u = h'/h",
+    "Lens Formula: 1/f = 1/v - 1/u, Magnification: m = v/u = h'/h",
+    "Ohm's Law: V = IR, Electrical Power: P = VI = I²R = V² / R",
+    "Joule's Law of Heating: H = I²Rt",
+    "Resistors in Series: R_eq = R₁ + R₂ + ..., Parallel: 1/R_eq = 1/R₁ + 1/R₂ + ...",
+  ],
+  math_10: [
+    "Quadratic Formula: x = (-b ± √(b² - 4ac)) / (2a)",
+    "AP nth Term: a_n = a + (n - 1)d, Sum: S_n = (n/2)[2a + (n - 1)d]",
+    "Distance Formula: d = √((x₂ - x₁)² + (y₂ - y₁)²)",
+    "Trigonometric Identity: sin²θ + cos²θ = 1, 1 + tan²θ = sec²θ",
+    "Sphere Volume: (4/3)πr³, Cylinder Volume: πr²h, Cone Volume: (1/3)πr²h",
+  ]
+};
 export const INITIAL_FLASHCARDS: Flashcard[] = [];
 export const INITIAL_ERRORS: ErrorLogItem[] = [];
 export const INITIAL_DAILY_TARGETS: import('../types').DailyTargets = {
-  mockTests: { target: 0, completed: 0, claimed: false },
-  descriptiveTests: { target: 0, completed: 0, claimed: false },
+  mockTests: { target: 3, completed: 0, claimed: false },
+  descriptiveTests: { target: 2, completed: 0, claimed: false },
   date: new Date().toISOString().split('T')[0]
 };
 export const INITIAL_TESTS: TestRecord[] = [];

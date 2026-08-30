@@ -122,9 +122,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     } else if (normalized === "welcomebonus100") {
       grantedCoins = 100;
       codeLabel = "+100 🐵 Coins (Welcome Bonus)";
-    } else if (normalized === "rakshaabhyas99") {
-      grantedCoins = 99;
-      codeLabel = "+99 🐵 Coins (Raksha Abhyas)";
+    } else if (
+      normalized === "janmashtami108" ||
+      normalized === "krishna108" ||
+      normalized === "radhekrishna108" ||
+      normalized === "makhan108"
+    ) {
+      grantedCoins = 108;
+      codeLabel = "+108 🐵 Coins (Shri Krishna Janmashtami Special Prasad Bonus)";
     } else {
       playSound("wrong");
       setRedeemStatus({

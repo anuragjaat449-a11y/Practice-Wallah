@@ -20,8 +20,16 @@ import { Subject, TestRecord, AIQuestion, CustomMockMistake, ErrorLogItem, Stude
 import { playSound } from "../lib/audio";
 import { awardXP, awardHagguCoins } from "../lib/xp";
 import { checkMockTestAccess, AI_FEATURE_COSTS } from "../lib/coinEconomy";
-import { Zap, Timer, Coins } from "lucide-react";
+import { INITIAL_FORMULAS } from "../utils/initialData";
 import { 
+  Zap, 
+  Timer, 
+  Coins,
+  BrainCircuit,
+  FileCode2,
+  Shield,
+  Flame,
+  X,
   BookOpen, 
   Sparkles, 
   Trophy, 
@@ -91,6 +99,166 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   const [questions, setQuestions] = useSessionState<AIQuestion[]>("pv_questions", []);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useSessionState("pv_currentQuestionIndex", 0);
 
+  // Power-Ups and Lifelines State
+  const [eliminatedOptions, setEliminatedOptions] = useSessionState<Record<number, number[]>>("pv_eliminatedOptions", {});
+  const [activeClues, setActiveClues] = useSessionState<Record<number, string>>("pv_activeClues", {});
+  const [showFormulaSheetModal, setShowFormulaSheetModal] = useState(false);
+  const [formulaSubject, setFormulaSubject] = useState(selectedSub);
+  const [powerFeedback, setPowerFeedback] = useState<string | null>(null);
+
+  // Derived counts
+  const lifeline5050Count = profile?.inventory?.items?.["lifeline_50_50"] || 0;
+  const diagnosticCount = profile?.inventory?.items?.["weakness_diagnostic"] || 0;
+  const formulaPassCount = profile?.inventory?.items?.["formula_extractor_pass"] || 0;
+  const streakFreezeCount = profile?.inventory?.items?.["streak_freeze"] || 0;
+  const isXpBoosterActive = Boolean(profile?.inventory?.activeBoosters?.some(b => b.id === "xp_turbo_2x" && b.expiresAt > Date.now()));
+  const isCoinBoosterActive = Boolean(profile?.inventory?.activeBoosters?.some(b => b.id === "coin_magnet" && b.expiresAt > Date.now()));
+
+  // --- Lifelines & Power-Ups Handlers ---
+  const handleUse5050 = () => {
+    const currQ = questions[currentQuestionIndex];
+    if (!currQ || currQ.answeredIndex !== undefined) return;
+    if ((eliminatedOptions[currentQuestionIndex]?.length || 0) > 0) return;
+
+    const userCoins = profile?.hagguCoins || 0;
+
+    if (lifeline5050Count <= 0) {
+      if (userCoins < 15) {
+        setPowerFeedback("❌ Not enough 🐵 Coins or 50-50 Lifelines! Earn coins by solving questions or visit Store.");
+        playSound("wrong");
+        setTimeout(() => setPowerFeedback(null), 3500);
+        return;
+      }
+      // Quick Buy 1 for 15 coins and use immediately
+      if (profile && onUpdateProfile) {
+        onUpdateProfile({
+          ...profile,
+          hagguCoins: userCoins - 15,
+        });
+      }
+    } else {
+      if (profile && onUpdateProfile) {
+        onUpdateProfile({
+          ...profile,
+          inventory: {
+            ...(profile.inventory || { items: {}, unlockedTitles: [], unlockedThemes: [] }),
+            items: {
+              ...(profile.inventory?.items || {}),
+              lifeline_50_50: Math.max(0, lifeline5050Count - 1),
+            },
+          },
+        });
+      }
+    }
+
+    // Pick 2 wrong indices
+    const wrongIndices = currQ.options
+      .map((_, i) => i)
+      .filter((i) => i !== currQ.correctIndex);
+
+    const shuffled = [...wrongIndices].sort(() => Math.random() - 0.5);
+    const eliminated = shuffled.slice(0, 2);
+
+    setEliminatedOptions((prev) => ({
+      ...prev,
+      [currentQuestionIndex]: eliminated,
+    }));
+
+    playSound("levelUp");
+    setPowerFeedback("⚡ 50-50 Lifeline Activated! 2 incorrect options eliminated.");
+    setTimeout(() => setPowerFeedback(null), 3500);
+  };
+
+  const handleUseDiagnosticClue = () => {
+    const currQ = questions[currentQuestionIndex];
+    if (!currQ || currQ.answeredIndex !== undefined) return;
+    if (activeClues[currentQuestionIndex]) return;
+
+    const userCoins = profile?.hagguCoins || 0;
+
+    if (diagnosticCount <= 0) {
+      if (userCoins < 30) {
+        setPowerFeedback("❌ Not enough 🐵 Coins or AI Diagnostic Tokens! Earn coins or visit Store.");
+        playSound("wrong");
+        setTimeout(() => setPowerFeedback(null), 3500);
+        return;
+      }
+      if (profile && onUpdateProfile) {
+        onUpdateProfile({
+          ...profile,
+          hagguCoins: userCoins - 30,
+        });
+      }
+    } else {
+      if (profile && onUpdateProfile) {
+        onUpdateProfile({
+          ...profile,
+          inventory: {
+            ...(profile.inventory || { items: {}, unlockedTitles: [], unlockedThemes: [] }),
+            items: {
+              ...(profile.inventory?.items || {}),
+              weakness_diagnostic: Math.max(0, diagnosticCount - 1),
+            },
+          },
+        });
+      }
+    }
+
+    let clue = "";
+    if (currQ.explanation) {
+      const sentences = currQ.explanation.split(".").filter((s) => s.trim().length > 10);
+      const cleanSentences = sentences.filter((s) => !/(option|correct|choice|answer is)/i.test(s));
+      clue = cleanSentences[0] ? cleanSentences[0].trim() + "." : "Apply the standard textbook formula for this topic and double check sign conventions.";
+    } else {
+      clue = "Verify key concepts and check unit conversions carefully.";
+    }
+
+    setActiveClues((prev) => ({
+      ...prev,
+      [currentQuestionIndex]: clue,
+    }));
+
+    playSound("levelUp");
+    setPowerFeedback("🧠 AI Strategic Concept Clue Unlocked! Check above options.");
+    setTimeout(() => setPowerFeedback(null), 3500);
+  };
+
+  const handleOpenFormulaSheet = () => {
+    const userCoins = profile?.hagguCoins || 0;
+
+    if (formulaPassCount <= 0) {
+      if (userCoins < 25) {
+        setPowerFeedback("❌ Need at least 25 🐵 Coins or a Formula Pass to unlock Formula Sheet!");
+        playSound("wrong");
+        setTimeout(() => setPowerFeedback(null), 3500);
+        return;
+      }
+      if (profile && onUpdateProfile) {
+        onUpdateProfile({
+          ...profile,
+          hagguCoins: userCoins - 25,
+        });
+      }
+    } else {
+      if (profile && onUpdateProfile) {
+        onUpdateProfile({
+          ...profile,
+          inventory: {
+            ...(profile.inventory || { items: {}, unlockedTitles: [], unlockedThemes: [] }),
+            items: {
+              ...(profile.inventory?.items || {}),
+              formula_extractor_pass: Math.max(0, formulaPassCount - 1),
+            },
+          },
+        });
+      }
+    }
+
+    setFormulaSubject(questions[currentQuestionIndex]?.subject || selectedSub);
+    setShowFormulaSheetModal(true);
+    playSound("levelUp");
+  };
+
   // --- TAB 2: Custom Mock State ---
   const [pastedQuestions, setPastedQuestions] = useSessionState("pv_pastedQuestions", "");
   const [parsedQuestions, setParsedQuestions] = useSessionState<Array<{ id: string; question: string; options: string[] }>>("pv_parsedQuestions", []);
@@ -123,6 +291,14 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
   // Call server to generate on-demand custom boards-level MCQs
   const handleGenerateQuestion = async () => {
+    const isTestCurrentlyActive = questions.length > 0 && !questions.every(q => q.answeredIndex !== undefined);
+    if (isTestCurrentlyActive) {
+      const answeredCount = questions.filter(q => q.answeredIndex !== undefined).length;
+      setFeedback(`⚠️ Pura mock test complete karo! (${answeredCount}/${questions.length} questions answered). Naya mock test tabhi bana paoge jab ye test pura submit ho jaye.`);
+      playSound("wrong");
+      return;
+    }
+
     // Check free usage limits and coin balance
     const access = checkMockTestAccess(profile);
     if (!access.allowed) {
@@ -134,6 +310,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     setIsLoading(true);
     setQuestions([]);
     setCurrentQuestionIndex(0);
+    setEliminatedOptions({});
+    setActiveClues({});
+    setPowerFeedback(null);
     setFeedback(null);
 
     // Apply coin deduction & update usage stats
@@ -475,6 +654,10 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
   const currentQuestion = questions[currentQuestionIndex];
   const currentChapters = chapterMap[selectedSub] || [];
   const mockAccess = checkMockTestAccess(profile);
+  const isTestActive = questions.length > 0 && !questions.every((q) => q.answeredIndex !== undefined);
+  const isTestCompleted = questions.length > 0 && questions.every((q) => q.answeredIndex !== undefined);
+  const answeredCount = questions.filter((q) => q.answeredIndex !== undefined).length;
+  const correctCount = questions.filter((q) => q.answeredIndex === q.correctIndex).length;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -542,7 +725,7 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
                     <span className="font-black block">
                       {mockAccess.isFree
                         ? `🎁 ${mockAccess.freeUsesRemaining}/5 Free Uses Left`
-                        : "💎 Cost: 50 🐵 Coins"}
+                        : `💎 Cost: ${mockAccess.cost || 10} 🐵 Coins`}
                     </span>
                     <span className="text-[10px] opacity-75">
                       Coins: {profile?.hagguCoins || 0}
@@ -550,6 +733,31 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
                   </div>
                 </div>
               </div>
+
+              {isTestActive && (
+                <div className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-between gap-3 text-xs text-amber-200">
+                  <div className="flex items-center gap-2.5">
+                    <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
+                    <div>
+                      <p className="font-bold text-amber-300">
+                        Active Mock Test in Progress ({answeredCount}/{questions.length} Answered)
+                      </p>
+                      <p className="text-[11px] text-amber-200/80">
+                        Aap naya mock test tabhi bana sakte hain jab chal raha test pura complete/submit ho jaye.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      const elem = document.getElementById("active-quiz-container");
+                      elem?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 font-black text-[11px] shrink-0 hover:bg-amber-300 cursor-pointer"
+                  >
+                    Solve Test →
+                  </button>
+                </div>
+              )}
 
               {feedback && (
                 <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-200">
@@ -566,7 +774,8 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
                   <select
                     value={selectedSub}
                     onChange={(e) => handleSubjectChange(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none"
+                    disabled={isTestActive}
+                    className="h-11 w-full rounded-xl border border-white/10 bg-[#07120f] px-3 text-sm text-white focus:border-emerald-neon focus:outline-none disabled:opacity-50"
                   >
                     {subjects.map((sub) => (
                       <option key={sub.id} value={sub.id}>
@@ -585,6 +794,7 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
                           type="checkbox"
                           checked={selectedChapters.includes(ch)}
                           onChange={() => handleToggleChapter(ch)}
+                          disabled={isTestActive}
                           className="w-4 h-4 rounded border-white/20 bg-black/50 text-blue-500 focus:ring-blue-500/50"
                         />
                         <span className="truncate">{ch}</span>
@@ -597,20 +807,55 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
               <div className="flex items-center gap-2 mb-4">
                   <button 
                     onClick={() => setRapidFireMode(!rapidFireMode)}
-                    className={`inline-flex h-9 items-center gap-2 rounded-xl px-4 text-xs font-bold border transition-colors ${rapidFireMode ? 'bg-amber-500/20 border-amber-500/50 text-amber-400' : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'}`}
+                    disabled={isTestActive}
+                    className={`inline-flex h-9 items-center gap-2 rounded-xl px-4 text-xs font-bold border transition-colors ${rapidFireMode ? 'bg-amber-500/20 border-amber-500/50 text-amber-400' : 'bg-white/5 border-white/10 text-white/70 hover:bg-white/10'} disabled:opacity-50`}
                   >
                     <Zap className="w-4 h-4" /> Rapid Fire (10s, 2x XP)
                   </button>
                 </div>
                 <button
                   onClick={handleGenerateQuestion}
-                disabled={isLoading || isCooldown || selectedChapters.length === 0}
+                disabled={isLoading || isCooldown || selectedChapters.length === 0 || isTestActive}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-500 text-sm font-black text-blue-950 shadow-neon hover:-translate-y-0.5 active:translate-y-0 transition-transform disabled:opacity-40 disabled:pointer-events-none cursor-pointer active:scale-95 transition-transform"
               >
                 <Sparkles className="h-5 w-5" />
-                {isLoading ? "Generating with Gemini..." : isCooldown ? "Cooldown (5s)..." : "Generate Custom Board MCQs"}
+                {isTestActive
+                  ? `🔒 Complete Active Mock Test First (${answeredCount}/${questions.length})`
+                  : isLoading
+                  ? "Generating with Gemini..."
+                  : isCooldown
+                  ? "Cooldown (5s)..."
+                  : "Generate Custom Board MCQs"}
               </button>
             </div>
+
+            {/* Test Completion Card */}
+            {isTestCompleted && (
+              <div className="rounded-3xl border border-emerald-500/40 bg-emerald-950/40 p-6 text-center space-y-4 backdrop-blur-md shadow-neon animate-in fade-in zoom-in-95">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black uppercase tracking-wider">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  Mock Test Completed! Generator Unlocked
+                </div>
+                <h4 className="text-2xl font-black text-white font-display">
+                  Score: {correctCount} / {questions.length} ({Math.round((correctCount / questions.length) * 100)}% Accuracy)
+                </h4>
+                <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
+                  {correctCount === questions.length
+                    ? "🌟 Outstanding perfect score! All questions answered correctly."
+                    : "Great job completing the mock test! Review detailed explanations below, or click below to build your next mock test."}
+                </p>
+                <button
+                  onClick={() => {
+                    setQuestions([]);
+                    setCurrentQuestionIndex(0);
+                    setFeedback(null);
+                  }}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-blue-500 px-6 text-sm font-black text-slate-950 shadow-neon hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4" /> Start Next Mock Test
+                </button>
+              </div>
+            )}
 
             {/* Display loading screen */}
             {isLoading && (
@@ -632,7 +877,7 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
 
             {/* Display active question card */}
             {currentQuestion && (
-              <div className={isFullscreen ? "fixed inset-0 z-[100] bg-slate-950 p-6 md:p-12 overflow-y-auto flex flex-col space-y-6" : "space-y-6"}>
+              <div id="active-quiz-container" className={isFullscreen ? "fixed inset-0 z-[100] bg-slate-950 p-6 md:p-12 overflow-y-auto flex flex-col space-y-6" : "space-y-6"}>
                 <div className={`flex items-center gap-2 justify-center flex-wrap px-4 ${isFullscreen ? "max-w-4xl mx-auto w-full" : ""}`}>
                   <button
                     onClick={() => setIsFullscreen(!isFullscreen)}
@@ -680,6 +925,108 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
                   </span>
                 </div>
 
+                {/* Power-Ups and Lifelines HUD Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-md">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-300 flex items-center gap-1">
+                      <Zap className="w-3.5 h-3.5 text-amber-400" /> Power-Ups:
+                    </span>
+                    {isXpBoosterActive && (
+                      <span className="px-2 py-0.5 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold flex items-center gap-1 animate-pulse">
+                        <Flame className="w-3 h-3 text-pink-400" /> 2x XP Active
+                      </span>
+                    )}
+                    {isCoinBoosterActive && (
+                      <span className="px-2 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1">
+                        <Coins className="w-3 h-3 text-amber-400" /> +50% Coins
+                      </span>
+                    )}
+                    {streakFreezeCount > 0 && (
+                      <span className="px-2 py-0.5 rounded-lg bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] font-bold flex items-center gap-1">
+                        <Shield className="w-3 h-3 text-blue-400" /> Shield ({streakFreezeCount})
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {/* 50-50 Lifeline Button */}
+                    <button
+                      type="button"
+                      onClick={handleUse5050}
+                      disabled={currentQuestion.answeredIndex !== undefined || (eliminatedOptions[currentQuestionIndex]?.length || 0) > 0}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                        (eliminatedOptions[currentQuestionIndex]?.length || 0) > 0
+                          ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 opacity-70 cursor-default"
+                          : lifeline5050Count > 0
+                          ? "bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 hover:brightness-110 shadow-neon active:scale-95"
+                          : "bg-white/5 hover:bg-white/10 text-amber-300 border border-amber-500/30"
+                      }`}
+                      title="Eliminate 2 wrong answers"
+                    >
+                      <Zap className="w-3.5 h-3.5" />
+                      {(eliminatedOptions[currentQuestionIndex]?.length || 0) > 0
+                        ? "50-50 Used ⚡"
+                        : lifeline5050Count > 0
+                        ? `50-50 Lifeline (${lifeline5050Count})`
+                        : `⚡ Buy 50-50 (15 🐵)`}
+                    </button>
+
+                    {/* AI Diagnostic Clue Button */}
+                    <button
+                      type="button"
+                      onClick={handleUseDiagnosticClue}
+                      disabled={currentQuestion.answeredIndex !== undefined || !!activeClues[currentQuestionIndex]}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                        !!activeClues[currentQuestionIndex]
+                          ? "bg-purple-500/20 text-purple-300 border border-purple-500/40 opacity-70 cursor-default"
+                          : diagnosticCount > 0
+                          ? "bg-gradient-to-r from-purple-500 to-indigo-500 text-white hover:brightness-110 shadow-neon active:scale-95"
+                          : "bg-white/5 hover:bg-white/10 text-purple-300 border border-purple-500/30"
+                      }`}
+                      title="Unlock strategic concept clue"
+                    >
+                      <BrainCircuit className="w-3.5 h-3.5" />
+                      {!!activeClues[currentQuestionIndex]
+                        ? "Clue Active 🧠"
+                        : diagnosticCount > 0
+                        ? `AI Clue (${diagnosticCount})`
+                        : `🧠 Buy Clue (30 🐵)`}
+                    </button>
+
+                    {/* Formula Synthesizer Pass */}
+                    <button
+                      type="button"
+                      onClick={handleOpenFormulaSheet}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                        formulaPassCount > 0
+                          ? "bg-gradient-to-r from-cyan-500 to-blue-500 text-slate-950 hover:brightness-110 shadow-neon active:scale-95"
+                          : "bg-white/5 hover:bg-white/10 text-cyan-300 border border-cyan-500/30"
+                      }`}
+                      title="View instant chapter formula sheet"
+                    >
+                      <FileCode2 className="w-3.5 h-3.5" />
+                      {formulaPassCount > 0 ? `Formula Sheet (${formulaPassCount})` : `📜 Formulas (25 🐵)`}
+                    </button>
+                  </div>
+                </div>
+
+                {powerFeedback && (
+                  <div className="p-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-xs font-bold text-amber-200 flex items-center gap-2 animate-in fade-in">
+                    <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                    {powerFeedback}
+                  </div>
+                )}
+
+                {activeClues[currentQuestionIndex] && (
+                  <div className="p-3.5 rounded-2xl bg-purple-950/50 border border-purple-500/40 flex items-start gap-2.5 text-xs text-purple-200 animate-in fade-in">
+                    <BrainCircuit className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-bold text-purple-300 block mb-0.5">🧠 AI Diagnostic Strategic Clue:</span>
+                      <p className="leading-relaxed text-purple-100/90">{activeClues[currentQuestionIndex]}</p>
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-2">
                   <p className="text-[#91ab9d] text-xs uppercase font-extrabold tracking-widest">Question Prompt</p>
                   <h4 className="text-xl md:text-2xl font-bold font-display text-white leading-snug">
@@ -692,11 +1039,14 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
                     const isSelected = currentQuestion.answeredIndex === idx;
                     const isCorrectOption = idx === currentQuestion.correctIndex;
                     const hasAnswered = currentQuestion.answeredIndex !== undefined;
+                    const isEliminated = (eliminatedOptions[currentQuestionIndex] || []).includes(idx);
 
                     let optStyle = "border-white/5 bg-white/5 hover:bg-white/10 text-white";
                     let icon = null;
 
-                    if (hasAnswered) {
+                    if (isEliminated && !hasAnswered) {
+                      optStyle = "border-red-500/20 bg-red-950/20 text-red-300/40 line-through opacity-40 cursor-not-allowed";
+                    } else if (hasAnswered) {
                       if (isCorrectOption) {
                         optStyle = "border-emerald-neon bg-blue-600/10 text-blue-400 font-black";
                         icon = <CheckCircle2 className="h-5 w-5 text-blue-400" />;
@@ -711,15 +1061,20 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
                     return (
                       <button
                         key={idx}
-                        disabled={hasAnswered}
+                        disabled={hasAnswered || isEliminated}
                         onClick={() => handleSelectOption(idx)}
                         className={`rounded-2xl border p-4 text-left text-sm md:text-base transition-all duration-200 flex items-center justify-between gap-3 ${optStyle} ${
-                          !hasAnswered ? "cursor-pointer hover:scale-[1.01]" : ""
+                          !hasAnswered && !isEliminated ? "cursor-pointer hover:scale-[1.01]" : ""
                         }`}
                       >
-                        <span>
+                        <span className="flex items-center gap-1.5 flex-wrap">
                           <strong className="mr-1.5 font-display text-blue-400">{String.fromCharCode(65 + idx)}.</strong>
                           {option}
+                          {isEliminated && !hasAnswered && (
+                            <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-500/20 text-red-300 border border-red-500/30 no-underline inline-block">
+                              ⚡ 50-50 Eliminated
+                            </span>
+                          )}
                         </span>
                         {icon}
                       </button>
@@ -759,7 +1114,14 @@ Correct Answer: ${currentQuestion.options[currentQuestion.correctIndex]}`,
                         ) : (
                           <div className="flex gap-2">
                             <button
-                              onClick={() => { setQuestions([]); setCurrentQuestionIndex(0); setFeedback(null); }}
+                              onClick={() => { 
+                                setQuestions([]); 
+                                setCurrentQuestionIndex(0); 
+                                setEliminatedOptions({}); 
+                                setActiveClues({}); 
+                                setPowerFeedback(null); 
+                                setFeedback(null); 
+                              }}
                               className="inline-flex h-8 items-center gap-1 rounded-xl bg-red-600/10 px-3 text-xs font-extrabold text-red-400 border border-red-500/20 hover:bg-red-500/25 transition-colors"
                             >
                               Clear Quiz
@@ -1247,6 +1609,76 @@ D) Farad/meter
           </div>
         </div>
       </div>
+
+      {/* --- FORMULA SHEET MODAL (Formula Extractor Pass) --- */}
+      {showFormulaSheetModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
+          <div className="w-full max-w-2xl rounded-3xl border border-white/20 bg-slate-900 p-6 shadow-float space-y-5 animate-in zoom-in-95">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="h-10 w-10 rounded-xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                  <FileCode2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold font-display text-white">Board Formula & Law Vault</h3>
+                  <p className="text-xs text-[#91ab9d]">Instant high-yield cheat sheet unlocked via Formula Pass</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowFormulaSheetModal(false)}
+                className="h-8 w-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Subject Selector Tabs */}
+            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+              {subjects.map((sub) => (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => setFormulaSubject(sub.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                    formulaSubject === sub.id
+                      ? "bg-cyan-500 text-slate-950 shadow-neon font-black"
+                      : "bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10"
+                  }`}
+                >
+                  {sub.name}
+                </button>
+              ))}
+            </div>
+
+            {/* Formulas List */}
+            <div className="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1">
+              {(INITIAL_FORMULAS[formulaSubject] || [
+                "Fundamental definitions and core board laws for this chapter.",
+                "Review standard SI units, dimensions, and sign conventions.",
+                "Check key derivations and standard textbook identity formulas."
+              ]).map((formula, fIdx) => (
+                <div
+                  key={fIdx}
+                  className="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-start justify-between gap-3 text-xs text-white font-mono"
+                >
+                  <span className="leading-relaxed">{formula}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-end pt-2 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => setShowFormulaSheetModal(false)}
+                className="px-5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-black text-white transition-colors cursor-pointer"
+              >
+                Back to Mock Test
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );

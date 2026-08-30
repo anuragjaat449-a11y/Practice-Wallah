@@ -545,8 +545,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
               {[
                 { id: "dark", name: "Obsidian Slate (Default)", color: "bg-slate-900 border-slate-700", icon: "🌙" },
                 { id: "anime", name: "🌸 Anime Shonen (Sakura & Ki)", color: "bg-[#25072e] border-pink-500/60 shadow-[0_0_10px_rgba(236,72,153,0.4)]", icon: "🌸" },
-                { id: "diwali", name: "🪔 Shubh Deepawali (Sparks & Diyas)", color: "bg-[#2b1202] border-amber-400/70 shadow-[0_0_10px_rgba(245,158,11,0.5)]", icon: "🪔" },
-                { id: "rakshabandhan", name: "🧵 Sacred Raksha Bandhan (Royal Silk)", color: "bg-[#2b040e] border-rose-500/60 shadow-[0_0_10px_rgba(225,29,72,0.4)]", icon: "🧵" },
+                { id: "janmashtami", name: "🪈 Shri Krishna Janmashtami (Mor Pankh & Flute)", color: "bg-[#061539] border-cyan-400/70 shadow-[0_0_15px_rgba(6,182,212,0.5)]", icon: "🪈" },
                 { id: "matrix", name: "⚡ Deep Matrix Laser Terminal", color: "bg-[#04200d] border-emerald-500/60 shadow-[0_0_10px_rgba(34,197,94,0.4)]", icon: "⚡" },
                 { id: "synthwave", name: "🌆 Neon Synthwave 80s Outrun", color: "bg-[#210c3d] border-cyan-400/60 shadow-[0_0_10px_rgba(6,182,212,0.4)]", icon: "🌆" },
                 { id: "hologram", name: "💎 Quantum Hologram Glass", color: "bg-[#081b40] border-sky-400/60 shadow-[0_0_10px_rgba(56,189,248,0.4)]", icon: "💎" },
